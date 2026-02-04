@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{d09dbe69-f292-46f0-a08a-ea54a9c79c5b}</ProjectGuid>
+    <RootNamespace>My3DShooterProjekt</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IncludePath>C:\Users\Dmytro\Documents\3D_Shooter_Projekt\3D_Shooter_Projekt\Libraries\Include;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\Users\Dmytro\Documents\3D_Shooter_Projekt\3D_Shooter_Projekt\Libraries\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>C:\Program Files\Assimp\include;C:\Users\Dmytro\Documents\3D_Shooter_Projekt\3D_Shooter_Projekt\Libraries\Include;$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>glfw3.lib;opengl32.lib;assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>C:\Program Files\Assimp\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="core\camera.cpp" />
+    <ClCompile Include="core\Input.cpp" />
+    <ClCompile Include="core\Time.cpp" />
+    <ClCompile Include="core\Window.cpp" />
+    <ClCompile Include="entities\Bullet.cpp" />
+    <ClCompile Include="entities\Cottage.cpp" />
+    <ClCompile Include="entities\Entity.cpp" />
+    <ClCompile Include="entities\ground.cpp" />
+    <ClCompile Include="entities\Player.cpp" />
+    <ClCompile Include="entities\Tree.cpp" />
+    <ClCompile Include="entities\VegetationEntity.cpp" />
+    <ClCompile Include="entities\Weapon.cpp" />
+    <ClCompile Include="glad.c" />
+    <ClCompile Include="graphics\Renderer.cpp" />
+    <ClCompile Include="graphics\shader.cpp" />
+    <ClCompile Include="graphics\skybox.cpp" />
+    <ClCompile Include="graphics\Texture.cpp" />
+    <ClCompile Include="loaders\AssetManager.cpp" />
+    <ClCompile Include="loaders\ModelLoader.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="physics\Physics.cpp" />
+    <ClCompile Include="physics\Raycast.cpp" />
+    <ClCompile Include="scene\Scene.cpp" />
+    <ClCompile Include="stb_image.cpp" />
+    <ClCompile Include="ui\Crosshair.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="core\camera.h" />
+    <ClInclude Include="core\Input.h" />
+    <ClInclude Include="core\Time.h" />
+    <ClInclude Include="core\Window.h" />
+    <ClInclude Include="entities\Bullet.h" />
+    <ClInclude Include="entities\Cottage.h" />
+    <ClInclude Include="entities\Entity.h" />
+    <ClInclude Include="entities\ground.h" />
+    <ClInclude Include="entities\Player.h" />
+    <ClInclude Include="entities\Tree.h" />
+    <ClInclude Include="entities\VegetationEntity.h" />
+    <ClInclude Include="entities\Weapon.h" />
+    <ClInclude Include="graphics\Renderer.h" />
+    <ClInclude Include="graphics\shader.h" />
+    <ClInclude Include="graphics\skybox.h" />
+    <ClInclude Include="graphics\Texture.h" />
+    <ClInclude Include="loaders\AssetManager.h" />
+    <ClInclude Include="loaders\ModelLoader.h" />
+    <ClInclude Include="physics\Collider.h" />
+    <ClInclude Include="physics\Physics.h" />
+    <ClInclude Include="physics\Raycast.h" />
+    <ClInclude Include="scene\Scene.h" />
+    <ClInclude Include="scene\Transform.h" />
+    <ClInclude Include="stb_image.h" />
+    <ClInclude Include="ui\AmmoHud.h" />
+    <ClInclude Include="ui\Crosshair.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shaders\bullet_color.fs" />
+    <None Include="Shaders\bullet_color.vs" />
+    <None Include="Shaders\cottage.fs" />
+    <None Include="Shaders\cottage.vs" />
+    <None Include="Shaders\crosshair.fs" />
+    <None Include="Shaders\crosshair.vs" />
+    <None Include="Shaders\fps_weapon.fs" />
+    <None Include="Shaders\fps_weapon.vs" />
+    <None Include="Shaders\grass.fs" />
+    <None Include="Shaders\grass.vs" />
+    <None Include="Shaders\ground.fs" />
+    <None Include="Shaders\ground.vs" />
+    <None Include="Shaders\phong.fs" />
+    <None Include="Shaders\phong.vs" />
+    <None Include="Shaders\skybox.fs" />
+    <None Include="Shaders\skybox.vs" />
+    <None Include="Shaders\tree.fs" />
+    <None Include="Shaders\tree.vs" />
+    <None Include="Shaders\ui_solid.fs" />
+    <None Include="Shaders\ui_solid.vs" />
+    <None Include="Shaders\ui_text.fs" />
+    <None Include="Shaders\ui_text.vs" />
+    <None Include="Shaders\vegetation.fs" />
+    <None Include="Shaders\vegetation.vs" />
+    <None Include="Shaders\weapon_color.fs" />
+    <None Include="Shaders\weapon_color.vs" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

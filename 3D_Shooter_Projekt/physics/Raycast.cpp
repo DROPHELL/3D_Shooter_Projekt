@@ -15,7 +15,6 @@ RaycastHit Raycast::Cast(
     hit.hit = false;
     hit.distance = maxDist;
 
-    /* ================= SPHERE ================= */
 
     if (col.type == ColliderType::Sphere) {
         glm::vec3 oc = origin - col.center;
@@ -36,13 +35,12 @@ RaycastHit Raycast::Cast(
                 hit.hit = true;
                 hit.distance = t;
                 hit.point = origin + dir * t;
-                // Обчислюємо нормаль для сфери
+                
                 hit.normal = glm::normalize(hit.point - col.center);
             }
         }
     }
 
-    /* ================= BOX (AABB) ================= */
 
     else if (col.type == ColliderType::Box) {
         glm::vec3 minB = col.center - col.halfSize;
@@ -55,10 +53,9 @@ RaycastHit Raycast::Cast(
         int normalAxis = -1;
         bool inside = true;
 
-        // Перевірка кожної осі
         for (int i = 0; i < 3; i++) {
             if (std::abs(dir[i]) < 1e-6f) {
-                // промінь паралельний до площини
+             
                 if (origin[i] < minB[i] || origin[i] > maxB[i]) {
                     inside = false;
                     break;
@@ -89,7 +86,7 @@ RaycastHit Raycast::Cast(
             hit.distance = tMin;
             hit.point = origin + dir * tMin;
 
-            // Обчислюємо нормаль для куба
+           
             if (normalAxis >= 0) {
                 hit.normal = glm::vec3(0.0f);
                 hit.normal[normalAxis] = (dir[normalAxis] < 0.0f) ? 1.0f : -1.0f;

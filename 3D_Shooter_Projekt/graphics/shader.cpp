@@ -6,7 +6,9 @@
 #include <iostream>
 #include <vector>
 
-// Конструктор за замовчуванням вже є в .h
+
+unsigned int Shader::activeProgram = 0;
+uint32_t Shader::shaderSwitchCount = 0;
 
 Shader::Shader(const std::string& vsPath, const std::string& fsPath) {
     LoadFromFile(vsPath, fsPath);
@@ -20,6 +22,31 @@ Shader::~Shader() {
     if (id != 0) {
         glDeleteProgram(id);
     }
+}
+
+void Shader::Use() const {
+    if (activeProgram != id) {
+        glUseProgram(id);
+        activeProgram = id;
+        ++shaderSwitchCount;
+    }
+}
+
+void Shader::Unbind() const {
+    glUseProgram(0);
+    activeProgram = 0;
+}
+
+void Shader::ResetUsageStats() {
+    shaderSwitchCount = 0;
+}
+
+uint32_t Shader::GetShaderSwitches() {
+    return shaderSwitchCount;
+}
+
+void Shader::SetActiveProgram(unsigned int programId) {
+    activeProgram = programId;
 }
 
 void Shader::LoadFromFile(const std::string& vsPath, const std::string& fsPath) {
@@ -37,27 +64,24 @@ void Shader::LoadFromFile(const std::string& vsPath, const std::string& fsPath,
 }
 
 void Shader::Compile(const std::string& vertexSrc, const std::string& fragmentSrc) {
-    // Компіляція вершинного шейдера
     unsigned int vertexShader = CompileShader(GL_VERTEX_SHADER, vertexSrc);
     if (vertexShader == 0) return;
 
-    // Компіляція фрагментного шейдера
     unsigned int fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentSrc);
     if (fragmentShader == 0) {
         glDeleteShader(vertexShader);
         return;
     }
 
-    // Створення шейдерної програми
+    
     id = glCreateProgram();
     glAttachShader(id, vertexShader);
     glAttachShader(id, fragmentShader);
     glLinkProgram(id);
 
-    // Перевірка помилок лінкування
+    
     CheckLinkErrors();
 
-    // Видалення шейдерів (вони вже прив'язані до програми)
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
@@ -66,18 +90,17 @@ void Shader::Compile(const std::string& vertexSrc, const std::string& fragmentSr
 
 void Shader::Compile(const std::string& vertexSrc, const std::string& fragmentSrc,
     const std::string& geometrySrc) {
-    // Компіляція вершинного шейдера
+   
     unsigned int vertexShader = CompileShader(GL_VERTEX_SHADER, vertexSrc);
     if (vertexShader == 0) return;
 
-    // Компіляція фрагментного шейдера
     unsigned int fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentSrc);
     if (fragmentShader == 0) {
         glDeleteShader(vertexShader);
         return;
     }
 
-    // Компіляція геометричного шейдера
+   
     unsigned int geometryShader = CompileShader(GL_GEOMETRY_SHADER, geometrySrc);
     if (geometryShader == 0) {
         glDeleteShader(vertexShader);
@@ -85,17 +108,15 @@ void Shader::Compile(const std::string& vertexSrc, const std::string& fragmentSr
         return;
     }
 
-    // Створення шейдерної програми
     id = glCreateProgram();
     glAttachShader(id, vertexShader);
     glAttachShader(id, fragmentShader);
     glAttachShader(id, geometryShader);
     glLinkProgram(id);
 
-    // Перевірка помилок лінкування
+    
     CheckLinkErrors();
 
-    // Видалення шейдерів
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
     glDeleteShader(geometryShader);
@@ -165,21 +186,19 @@ void Shader::CheckLinkErrors() {
     }
 }
 
-// ВАЖЛИВО: Метод тепер const і використовує mutable cache
 int Shader::GetUniformLocation(const std::string& name) const {
-    // Перевірка кешу
     auto it = uniformLocationCache.find(name);
     if (it != uniformLocationCache.end()) {
         return it->second;
     }
 
-    // Отримання локації
+   
     int location = glGetUniformLocation(id, name.c_str());
     if (location == -1) {
         std::cerr << "Warning: Uniform '" << name << "' doesn't exist!" << std::endl;
     }
 
-    // Збереження в кеш (можливо через mutable)
+  
     uniformLocationCache[name] = location;
     return location;
 }

@@ -6,7 +6,7 @@ struct RaycastHit {
     bool hit = false;
     float distance = 0.0f;
     glm::vec3 point{ 0.0f };
-    glm::vec3 normal{ 0.0f, 1.0f, 0.0f }; // 🔴 ДОДАНО нормаль!
+    glm::vec3 normal{ 0.0f, 1.0f, 0.0f };
 };
 
 class Raycast {
@@ -16,7 +16,7 @@ public:
 
     static RaycastHit Cast(
         const glm::vec3& origin,
-        const glm::vec3& direction, // ⚠️ must be normalized
+        const glm::vec3& direction, 
         float maxDistance,
         const Collider& collider
     );

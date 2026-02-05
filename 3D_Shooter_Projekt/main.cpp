@@ -2,6 +2,10 @@
 #include <memory>
 #include <random>
 #include <algorithm>
+#include <cmath>
+#include <sstream>
+#include <iomanip>
+#include <array>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -10,20 +14,23 @@
 #include "core/Input.h"
 #include "core/Time.h"
 #include "core/camera.h"
+#include "core/WeaponCamera.h"
 
 #include "graphics/Renderer.h"
 #include "graphics/skybox.h"
-#include "graphics/Texture.h" // <- ADDED
+#include "graphics/Texture.h" 
 
 #include "scene/Scene.h"
 
 #include "entities/ground.h"
 #include "entities/Bullet.h"
 #include "entities/Cottage.h"
+#include "entities/SpookyManor.h"
 #include "entities/Player.h"
 #include "entities/VegetationEntity.h"
 #include "entities/Tree.h"
 #include "entities/Weapon.h"
+#include "entities/Enemy.h"
 #include "entities/Entity.h"
 
 #include "ui/Crosshair.h"
@@ -32,12 +39,13 @@
 #include "loaders/AssetManager.h"
 #include "physics/Physics.h"
 
+
 int main() {
     try {
         std::cout << "=== 3D FPS Shooter ===" << std::endl;
         std::cout << "Initializing..." << std::endl;
 
-        /* ================= WINDOW & OPENGL ================= */
+       
         Window window(1280, 720, "3D Shooter");
         std::cout << "Window created" << std::endl;
 
@@ -45,7 +53,7 @@ int main() {
             throw std::runtime_error("Failed to init GLAD");
         std::cout << "GLAD initialized" << std::endl;
 
-        // OpenGL налаштування
+        
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(GL_LEQUAL);
         glEnable(GL_BLEND);
@@ -55,34 +63,37 @@ int main() {
         glEnable(GL_FRAMEBUFFER_SRGB);
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
-        // FPS миша
+        
         glfwSetInputMode(window.GetNativeWindow(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-        /* ================= СИСТЕМИ ================= */
+        
         Input::Init(window.GetNativeWindow());
         Renderer renderer;
         Scene scene;
         Physics physicsWorld;
 
         Camera camera({ 0.0f, 1.7f, 5.0f });
+        WeaponCamera weaponCamera;
         camera.SetMovementSpeed(5.0f);
         camera.SetMouseSensitivity(0.1f);
+        renderer.SetFogColor(glm::vec3(0.5f, 0.6f, 0.7f));
+        renderer.SetFogRange(20.0f, 80.0f);
+        renderer.SetFogDensity(0.03f);
+        renderer.SetFogQuality(Renderer::FOG_HIGH);
+        renderer.SetTonemapEnabled(true);
+        renderer.SetTonemapExposure(1.0f);
 
         std::cout << "Core systems initialized" << std::endl;
 
-        /* ================= ЗАВАНТАЖЕННЯ РЕСУРСІВ ================= */
+     
         AssetManager::Init();
         std::cout << "Assets loaded" << std::endl;
 
-        /* ================= СВІТ ================= */
-
-        // 1. ЗЕМЛЯ
+             
         auto& ground = scene.CreateEntity<Ground>();
         ground.Initialize();
 
-        // Assign textures loaded by AssetManager.
-        // AssetManager owns the Texture instances; provide non-owning shared_ptr wrappers
-        // (empty deleter) so Ground can store references without taking ownership.
+
         ground.SetTextures(
             AssetManager::GetTexture("ground_blend") ? std::shared_ptr<Texture>(AssetManager::GetTexture("ground_blend"), [](Texture*){}) : std::shared_ptr<Texture>(),
             AssetManager::GetTexture("ground_dirt")  ? std::shared_ptr<Texture>(AssetManager::GetTexture("ground_dirt"),  [](Texture*){}) : std::shared_ptr<Texture>(),
@@ -92,7 +103,7 @@ int main() {
             AssetManager::GetTexture("grass_flowers") ? std::shared_ptr<Texture>(AssetManager::GetTexture("grass_flowers"), [](Texture*){}) : std::shared_ptr<Texture>()
         );
 
-        // ✅ Ensure ground diffuse textures repeat; blend map clamps
+        
         auto setRepeat = [](Texture* tex) {
             if (tex) {
                 tex->SetWrapMode(GL_REPEAT, GL_REPEAT);
@@ -119,34 +130,63 @@ int main() {
         ground.SetScale(glm::vec3(1.0f));
         std::cout << "Ground created" << std::endl;
 
-        // 2. ГРАВЕЦЬ
+        
         auto& player = scene.CreateEntity<Player>(camera);
         player.SetGround(&ground);
+        player.SetPosition(glm::vec3(1.0f, 1.7f, 35.0f));
         (void)player;
 
-        // 2.5 БУДИНОК
+        
         auto& cottage = scene.CreateEntity<Cottage>();
         cottage.Initialize();
-        cottage.SetScale(glm::vec3(0.5f));
-        float cx = 0.0f;
-        float cz = -20.0f;
-        float cy = ground.GetHeightAt(cx, cz);
-        cottage.SetPosition({ cx, cy, cz });
-        cottage.SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
-        glm::vec3 cottageHalfSize = cottage.GetHalfSize();
+        float cx = 70.0f;
+        float cz = 91.0f;
+        float cy = ground.GetHeightAt(cx, cz) + 1.5f;
+        cottage.SetPosition(glm::vec3(cx, cy, cz));
+        cottage.SetRotation(glm::vec3(0.0f, 180.0f, 0.0f));
+        cottage.SetScale(glm::vec3(0.4f));
+        glm::vec3 cottageHalfSize = cottage.GetHalfSize() * cottage.GetScale();
         physicsWorld.AddCollider(
             Collider::Box(cottage.GetPosition() + glm::vec3(0.0f, cottageHalfSize.y, 0.0f),
                 cottageHalfSize),
             &cottage
         );
 
-        player.SetPosition({
-            cottage.GetPosition().x,
-            cottage.GetPosition().y + 1.7f,
-            cottage.GetPosition().z + cottageHalfSize.z + 3.0f
-        });
+        
+        auto& spookyManor = scene.CreateEntity<SpookyManor>();
+        spookyManor.Initialize();
 
-        // 3. ДЕРЕВА
+        spookyManor.SetScale(glm::vec3(1.8f));
+
+        float manorX = 14.0f;
+        float manorZ = 54.0f;
+        float manorY = ground.GetHeightAt(manorX, manorZ) - 0.2f;
+        spookyManor.SetPosition({ manorX, manorY, manorZ });
+        spookyManor.SetRotation(glm::vec3(0.0f, 180.0f, 0.0f));
+
+        physicsWorld.AddCollider(
+            Collider::Box(
+                spookyManor.GetPosition() + glm::vec3(-4.5f, 2.5f, 0.0f),
+                glm::vec3(1.2f, 2.5f, 6.0f)
+            ),
+            &spookyManor
+        );
+        physicsWorld.AddCollider(
+            Collider::Box(
+                spookyManor.GetPosition() + glm::vec3(4.5f, 2.5f, 0.0f),
+                glm::vec3(1.2f, 2.5f, 6.0f)
+            ),
+            &spookyManor
+        );
+        physicsWorld.AddCollider(
+            Collider::Box(
+                spookyManor.GetPosition() + glm::vec3(0.0f, 5.5f, 0.0f),
+                glm::vec3(4.0f, 1.2f, 6.0f)
+            ),
+            &spookyManor
+        );
+
+        
         std::random_device rd;
         std::mt19937 gen(rd());
         std::uniform_real_distribution<> posDist(-150.0, 150.0);
@@ -213,7 +253,7 @@ int main() {
             });
             tree.SetRotation(glm::vec3(0.0f, static_cast<float>(rand()) / RAND_MAX * 360.0f, 0.0f));
 
-            // Колайдер для дерева
+            
             physicsWorld.AddCollider(
                 Collider::Sphere(tree.GetPosition() + glm::vec3(0.0f, tree.GetCollisionHeight() * 0.5f, 0.0f),
                     tree.GetCollisionRadius()),
@@ -222,7 +262,7 @@ int main() {
         }
         std::cout << "Trees created" << std::endl;
 
-        // 4. ТРАВА
+        
         for (int i = 0; i < 800; ++i) {
             float x = 0.0f;
             float z = 0.0f;
@@ -261,7 +301,7 @@ int main() {
             grass.SetRotation(glm::vec3(0.0f, static_cast<float>(rand()) / RAND_MAX * 360.0f, 0.0f));
         }
 
-        /* ================= НЕБО ================= */
+        
         Skybox* skybox = nullptr;
         try {
             skybox = new Skybox();
@@ -274,7 +314,7 @@ int main() {
             skybox = nullptr;
         }
 
-        /* ================= ПРИЦІЛ ================= */
+       
         Crosshair* crosshair = nullptr;
         AmmoHud ammoHud;
         try {
@@ -291,7 +331,7 @@ int main() {
             crosshair = nullptr;
         }
 
-        /* ================= ЗБРОЯ ================= */
+        
         Weapon* weapon = nullptr;
         try {
             weapon = new Weapon();
@@ -304,7 +344,66 @@ int main() {
             weapon = nullptr;
         }
 
-        /* ================= ГОЛОВНИЙ ЦИКЛ ================= */
+        const std::array<const char*, 2> enemyModels = {
+            "Assets/Models/Killers/Character_Killer.obj",
+            "Assets/Models/Killers/Character_Killer_01.obj"
+        };
+        const std::array<const char*, 2> enemyTextures = {
+            "Assets/Textures/NPS/Character_Killer.png",
+            "Assets/Textures/NPS/Character_Killer_01.png"
+        };
+
+        std::random_device enemyRd;
+        std::mt19937 enemyGen(enemyRd());
+        std::uniform_real_distribution<float> enemyPosDist(-120.0f, 120.0f);
+        const int enemyCount = 4;
+        const float enemyColliderRadius = 0.8f;
+
+        for (int i = 0; i < enemyCount; ++i) {
+            float x = 0.0f;
+            float z = 0.0f;
+            float groundY = 0.0f;
+            bool placed = false;
+
+            for (int attempt = 0; attempt < 40; ++attempt) {
+                x = enemyPosDist(enemyGen);
+                z = enemyPosDist(enemyGen);
+                if (ground.IsRoadAt(x, z)) {
+                    continue;
+                }
+                groundY = ground.GetHeightAt(x, z);
+                placed = true;
+                break;
+            }
+
+            if (!placed) {
+                continue;
+            }
+
+            auto& enemy = scene.CreateEntity<Enemy>();
+           enemy.SetGround(&ground);
+           enemy.SetGroundOffset(enemyColliderRadius);
+            int variant = i % 2;
+            enemy.SetModelPath(enemyModels[variant]);
+            enemy.SetTexturePath(enemyTextures[variant]);
+            enemy.SetPosition({ x, groundY + enemyColliderRadius, z });
+            enemy.SetScale(glm::vec3(0.8f));
+            enemy.SetTarget(&player);
+            enemy.SetRadius(enemyColliderRadius);
+            enemy.Initialize();
+
+            glm::vec3 enemyScale = enemy.GetScale();
+            physicsWorld.AddCollider(
+                Collider::Box(
+                    enemy.GetPosition() + glm::vec3(0.0f, 0.9f * enemyScale.y, 0.0f),
+                    glm::vec3(0.35f, 0.9f, 0.25f) * enemyScale
+                ),
+                &enemy,
+                true
+            );
+        }
+
+       
         std::cout << "\n=== GAME STARTED ===" << std::endl;
         std::cout << "Controls:" << std::endl;
         std::cout << "  WASD - Move" << std::endl;
@@ -319,26 +418,35 @@ int main() {
         float timeSinceLastShot = 0.0f;
         const float FIRE_RATE = 0.1f;
         const float playerRadius = 0.45f;
+        float fpsTimer = 0.0f;
+        int fpsFrames = 0;
+        float currentFPS = 0.0f;
+        const std::string baseTitle = "3D Shooter";
+        double statsTimer = 0.0;
+        int frameCount = 0;
 
-        // Встановлюємо проекцію один раз, оскільки розмір вікна не змінюється
+      
         float aspectRatio = static_cast<float>(window.GetWidth()) / 
                            static_cast<float>(window.GetHeight());
-        renderer.SetProjection(75.0f, aspectRatio, 0.01f, 500.0f);
+        const float worldFov = 70.0f;
+        const float worldNear = 0.1f;
+        const float worldFar = 1000.0f;
+        renderer.SetProjection(worldFov, aspectRatio, worldNear, worldFar);
 
         while (!window.ShouldClose() && isRunning) {
-            // ================= ОНОВЛЕННЯ =================
+            
             Time::Update();
             float deltaTime = Time::DeltaTime();
 
             Input::Update();
             window.PollEvents();
 
-            // Вихід
+           
             if (Input::IsKeyPressed(GLFW_KEY_ESCAPE)) {
                 isRunning = false;
             }
 
-            // Сцена
+           
             scene.Update(deltaTime);
 
             {
@@ -368,7 +476,57 @@ int main() {
                         }
                     }
                 }
+                {
+                    auto resolveManorBox = [&](const glm::vec3& center, const glm::vec3& halfSize) {
+                        glm::vec3 delta = playerPos - center;
+                        glm::vec3 absDelta = glm::abs(delta);
+                        glm::vec3 expanded = halfSize + glm::vec3(playerRadius, 0.0f, playerRadius);
+                        if (absDelta.x < expanded.x && absDelta.z < expanded.z) {
+                            if (absDelta.x > absDelta.z) {
+                                playerPos.x = center.x + (delta.x >= 0.0f ? expanded.x : -expanded.x);
+                            }
+                            else {
+                                playerPos.z = center.z + (delta.z >= 0.0f ? expanded.z : -expanded.z);
+                            }
+                        }
+                    };
+
+                    glm::vec3 manorBase = spookyManor.GetPosition();
+                    resolveManorBox(manorBase + glm::vec3(-4.5f, 2.5f, 0.0f), glm::vec3(1.2f, 2.5f, 6.0f));
+                    resolveManorBox(manorBase + glm::vec3(4.5f, 2.5f, 0.0f), glm::vec3(1.2f, 2.5f, 6.0f));
+                    resolveManorBox(manorBase + glm::vec3(0.0f, 5.5f, 0.0f), glm::vec3(4.0f, 1.2f, 6.0f));
+                }
                 player.SetPosition(playerPos);
+            }
+
+            for (auto* enemyEntity : scene.GetEntitiesOfType<Enemy>()) {
+                glm::vec3 enemyScale = enemyEntity->GetScale();
+                physicsWorld.UpdateColliderCenter(
+                    enemyEntity,
+                    enemyEntity->GetPosition() + glm::vec3(0.0f, 0.9f * enemyScale.y, 0.0f)
+                );
+            }
+
+            for (auto* bulletEntity : scene.GetEntitiesOfType<Bullet>()) {
+                if (!bulletEntity->IsAlive()) {
+                    continue;
+                }
+
+                for (auto* enemyEntity : scene.GetEntitiesOfType<Enemy>()) {
+                    if (!enemyEntity->IsAlive()) {
+                        continue;
+                    }
+
+                    float dist = glm::length(bulletEntity->GetPosition() - enemyEntity->GetPosition());
+                    if (dist <= enemyColliderRadius) {
+                        enemyEntity->TakeDamage(25);
+                        if (!enemyEntity->IsAlive()) {
+                            physicsWorld.RemoveCollider(enemyEntity);
+                        }
+                        bulletEntity->Kill();
+                        break;
+                    }
+                }
             }
 
             for (auto it = bullets.begin(); it != bullets.end(); ) {
@@ -381,15 +539,17 @@ int main() {
                 }
             }
 
-            // Камера
+           
             camera.Update(deltaTime);
             renderer.SetCamera(camera);
 
-            // Зброя
+            weaponCamera.Update(window.GetWidth(), window.GetHeight());
+
+            
             if (weapon) {
                 weapon->UpdateWithCamera(camera, deltaTime);
 
-                // Постріл
+                
                 timeSinceLastShot += deltaTime;
                 if (Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT) &&
                     timeSinceLastShot >= FIRE_RATE &&
@@ -398,61 +558,117 @@ int main() {
 
                     if (weapon->Shoot()) {
                         timeSinceLastShot = 0.0f;
+                        std::cout << "SHOT FIRED" << std::endl;
 
-                        // Camera recoil
+                        
                         float yawKick = recoilYawDist(gen) * weapon->GetRecoilKickYaw();
                         camera.AddRecoil(weapon->GetRecoilKickPitch(), yawKick);
 
                         const float bulletSpeed = 60.0f;
+                        glm::vec3 muzzleOffset = glm::vec3(weapon->GetFPSAttachmentMatrix()[3]);
                         glm::vec3 bulletOrigin = camera.GetPosition()
-                            + camera.GetFront() * 0.6f
-                            + camera.GetRight() * 0.2f
-                            + camera.GetUp() * -0.15f;
+                            + camera.GetRight() * muzzleOffset.x
+                            + camera.GetUp() * muzzleOffset.y
+                            + camera.GetFront() * muzzleOffset.z;
                         glm::vec3 bulletVelocity = camera.GetFront() * bulletSpeed;
                         auto& bullet = scene.CreateEntity<Bullet>(bulletOrigin, bulletVelocity);
                         bullets.push_back(&bullet);
 
-                        // Raycast для перевірки влучання
-                        RaycastResult result = physicsWorld.Raycast(
-                            camera.GetPosition(),
-                            camera.GetFront(),
-                            100.0f
-                        );
-
-                        if (result.hit && result.hitObject != nullptr) {
-                            score += 10;
-
-                            auto* entity = static_cast<Entity*>(result.hitObject);
-                            if (entity) {
-                                entity->OnHit(result);
+                        
+                        glm::vec3 rayOrigin = camera.GetPosition();
+                        glm::vec3 rayDir = glm::normalize(camera.GetFront());
+                        RaycastEnemyResult hitResult = scene.RaycastEnemy(rayOrigin, rayDir);
+                        if (hitResult.enemy) {
+                            std::cout << "ENEMY HIT!" << std::endl;
+                            hitResult.enemy->takeDamage(hitResult.headshot ? 100 : 25);
+                            std::cout << hitResult.enemy->GetHealth() << "\n";
+                            if (!hitResult.enemy->IsAlive()) {
+                                physicsWorld.RemoveCollider(hitResult.enemy);
                             }
-
-                            std::cout << "Hit! Score: " << score << std::endl;
                         }
                         else {
-                            std::cout << "Miss! Score: " << score << std::endl;
+                            RaycastResult result = physicsWorld.Raycast(
+                                rayOrigin,
+                                rayDir,
+                                100.0f
+                            );
+
+                            if (result.hit) {
+                                std::cout << "Ray hit object ptr=" << result.hitObject << std::endl;
+                            } else {
+                                std::cout << "Ray missed" << std::endl;
+                            }
+
+                            if (result.hit && result.hitObject != nullptr) {
+                                score += 10;
+
+                                auto* entity = static_cast<Entity*>(result.hitObject);
+                                if (entity) {
+                                    entity->OnHit(result);
+
+                                    auto* enemy = dynamic_cast<Enemy*>(entity);
+                                    if (enemy && !enemy->IsAlive()) {
+                                        physicsWorld.RemoveCollider(enemy);
+                                    }
+                                }
+
+                                std::cout << "Hit! Score: " << score << std::endl;
+                            }
+                            else {
+                                std::cout << "Miss! Score: " << score << std::endl;
+                            }
                         }
                     }
                 }
             }
 
-            // Перезарядка
+            
             if (Input::IsKeyPressed(GLFW_KEY_R) &&
                 !weapon->IsReloading() &&
                 weapon->GetCurrentAmmo() < weapon->GetMagazineSize()) {
                 weapon->Reload();
             }
 
-            // Прицілювання
+            
             weapon->Aim(Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT));
 
-            // Фізика
+            
             physicsWorld.Update(deltaTime);
+            for (auto* enemyEntity : scene.GetEntitiesOfType<Enemy>()) {
+                physicsWorld.UpdateColliderCenter(
+                    enemyEntity,
+                    enemyEntity->GetPosition()
+                );
+            }
 
-            // ================= РЕНДЕРИНГ =================
+            fpsTimer += deltaTime;
+            fpsFrames++;
+            if (fpsTimer >= 1.0f) {
+                currentFPS = static_cast<float>(fpsFrames) / fpsTimer;
+                fpsFrames = 0;
+                fpsTimer = 0.0f;
+
+                if (currentFPS < 30.0f) {
+                    renderer.SetFogQuality(Renderer::FOG_LOW);
+                    renderer.SetFogRange(50.0f, 80.0f);
+                }
+                else if (currentFPS < 60.0f) {
+                    renderer.SetFogQuality(Renderer::FOG_MEDIUM);
+                    renderer.SetFogRange(20.0f, 80.0f);
+                }
+                else {
+                    renderer.SetFogQuality(Renderer::FOG_HIGH);
+                    renderer.SetFogRange(20.0f, 150.0f);
+                }
+            }
+
+           
             renderer.BeginFrame({ 0.0f, 0.0f, 0.0f, 1.0f });
 
-            // 1️⃣ SKYBOX - ПЕРШИЙ
+            glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_TRUE);
+
+           
             if (skybox) {
                 glm::mat4 projection = glm::perspective(
                     glm::radians(75.0f),
@@ -463,15 +679,13 @@ int main() {
                 skybox->Render(renderer, camera, projection);
             }
 
-            // 2️⃣ СЦЕНА (земля, дерева)
-            // Передаємо позицію камери для освітлення
             Shader* groundShader = AssetManager::GetShader("ground");
             if (groundShader) {
                 groundShader->Use();
                 groundShader->SetVec3("viewPos", camera.GetPosition());
             }
 
-            // Ensure opaque geometry is rendered without blending so skybox doesn't show through
+            
             GLboolean blendingWasEnabled = glIsEnabled(GL_BLEND);
             glDisable(GL_BLEND);
 
@@ -495,34 +709,83 @@ int main() {
                 cottageEntity->Render(renderer);
             }
 
+            for (auto* manorEntity : scene.GetEntitiesOfType<SpookyManor>()) {
+                manorEntity->Render(renderer);
+            }
+
+            for (auto* enemyEntity : scene.GetEntitiesOfType<Enemy>()) {
+                enemyEntity->Render(renderer);
+            }
+
             for (auto* bulletEntity : scene.GetEntitiesOfType<Bullet>()) {
                 bulletEntity->Render(renderer);
             }
 
-            // 3️⃣ ЗБРОЯ (FPS вид) - weapon is typically opaque
+           
             if (weapon) {
+                glClear(GL_DEPTH_BUFFER_BIT);
+                glDisable(GL_DEPTH_TEST);
+                glDepthMask(GL_FALSE);
+
+                renderer.SetViewMatrix(glm::mat4(1.0f));
+                renderer.SetProjection(weaponCamera.GetProjection());
                 weapon->Render(renderer);
+
+                renderer.SetCamera(camera);
+                renderer.SetProjection(worldFov, aspectRatio, worldNear, worldFar);
+
+                glDepthMask(GL_TRUE);
+                glEnable(GL_DEPTH_TEST);
             }
 
-            // Restore blending state for UI (crosshair etc.)
+           
             if (!blendingWasEnabled) {
                 glDisable(GL_BLEND);
             }
 
-            // 4️⃣ ПРИЦІЛ (UI)
+           
             if (crosshair) {
                 crosshair->Render(renderer);
             }
 
-            if (weapon) {
-                ammoHud.Render(renderer, weapon->GetCurrentAmmo(), weapon->GetMagazineSize());
+            {
+                glm::vec3 playerPos = player.GetPosition();
+                float groundY = ground.GetHeightAt(playerPos.x, playerPos.z);
+                ammoHud.RenderPosition(
+                    renderer,
+                    static_cast<int>(std::round(playerPos.x)),
+                    static_cast<int>(std::round(groundY)),
+                    static_cast<int>(std::round(playerPos.z))
+                );
             }
 
+            if (weapon) {
+                ammoHud.Render(renderer, weapon->GetCurrentAmmo(), weapon->GetTotalAmmo());
+            }
+
+
             renderer.EndFrame();
+
+            statsTimer += deltaTime;
+            frameCount += 1;
+            if (statsTimer >= 1.0) {
+                const double fps = static_cast<double>(frameCount) / statsTimer;
+                const auto& stats = renderer.GetStats();
+                const auto& timing = renderer.GetFrameTiming();
+                std::ostringstream title;
+                title << baseTitle << " | FPS: " << std::fixed << std::setprecision(1) << fps
+                      << " | CPU: " << std::setprecision(2) << timing.cpuMs << " ms"
+                      << " | GPU: " << std::setprecision(2) << timing.gpuMs << " ms"
+                      << " | Draws: " << stats.drawCalls
+                      << " | Tris: " << stats.triangleCount
+                      << " | Shader switches: " << stats.shaderSwitches;
+                window.SetTitle(title.str());
+                statsTimer = 0.0;
+                frameCount = 0;
+            }
+
             window.SwapBuffers();
         }
-
-        /* ================= ЗАВЕРШЕННЯ ================= */
         std::cout << "\n=== SHUTTING DOWN ===" << std::endl;
         std::cout << "Final score: " << score << std::endl;
 

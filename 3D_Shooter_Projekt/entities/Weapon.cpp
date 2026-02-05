@@ -14,7 +14,7 @@ Weapon::Weapon() {
 Weapon::~Weapon() {
     std::cout << "Weapon destructor called" << std::endl;
 
-    // Очищення ресурсів
+    
     if (vao != 0) glDeleteVertexArrays(1, &vao);
     if (vbo != 0) glDeleteBuffers(1, &vbo);
     if (ebo != 0) glDeleteBuffers(1, &ebo);
@@ -25,14 +25,12 @@ void Weapon::Initialize() {
 
     ModelLoader::LoadOBJ(modelPath, vao, vbo, vertexCount);
 
-    SetScale(glm::vec3(0.1f));
-
     std::cout << "Weapon initialized successfully. VAO: " << vao
         << ", Vertex count: " << vertexCount << std::endl;
 }
 
 void Weapon::Update(float deltaTime) {
-    // Базова логіка оновлення
+   
     if (isShooting) {
         UpdateShootAnimation(deltaTime);
     }
@@ -48,7 +46,7 @@ void Weapon::Update(float deltaTime) {
     UpdateRecoilAnimation(deltaTime);
     UpdateSwayAnimation(deltaTime);
 
-    // Оновлюємо таймери ефектів
+    
     if (muzzleFlashTimer > 0.0f) {
         muzzleFlashTimer -= deltaTime;
         if (muzzleFlashTimer < 0.0f) {
@@ -58,8 +56,10 @@ void Weapon::Update(float deltaTime) {
 }
 
 void Weapon::UpdateWithCamera(const Camera& camera, float deltaTime) {
-    // Оновлення з урахуванням камери
+  
     Update(deltaTime);
+    currentRecoil = 0.0f;
+    swayOffset = glm::vec3(0.0f);
     (void)camera;
 }
 
@@ -75,39 +75,71 @@ void Weapon::Render(Renderer& renderer) {
         return;
     }
 
-    glm::mat4 model(1.0f);
-    model = glm::translate(model, glm::vec3(0.32f, -0.3f, -0.8f));
-    model = glm::scale(model, glm::vec3(0.1f));
-
-    if (currentRecoil > 0.0f) {
-        model = glm::rotate(model, currentRecoil, glm::vec3(-1.0f, 0.0f, 0.0f));
-    }
+    glm::mat4 weaponModel = BuildFPSModelMatrix(true);
 
     weaponShader->Use();
-    weaponShader->SetMat4("model", model);
-    weaponShader->SetMat4("view", glm::mat4(1.0f));
+    glm::mat4 weaponView = glm::mat4(1.0f);
+    weaponShader->SetMat4("model", weaponModel);
+    weaponShader->SetMat4("view", weaponView);
     weaponShader->SetMat4("projection", renderer.GetProjection());
     weaponShader->SetVec3("objectColor", glm::vec3(0.6f, 0.6f, 0.6f));
 
     GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
     GLboolean cullWasEnabled = glIsEnabled(GL_CULL_FACE);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
+    GLboolean depthMaskWasEnabled;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMaskWasEnabled);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_TRUE);
 
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, vertexCount);
     glBindVertexArray(0);
 
-    if (depthWasEnabled) {
-        glEnable(GL_DEPTH_TEST);
+    renderer.RegisterDrawCall(static_cast<uint32_t>(vertexCount),
+        static_cast<uint32_t>(vertexCount / 3));
+
+
+    glDepthMask(depthMaskWasEnabled);
+    if (!depthWasEnabled) {
+        glDisable(GL_DEPTH_TEST);
     }
     if (cullWasEnabled) {
         glEnable(GL_CULL_FACE);
     }
 }
 
+glm::mat4 Weapon::GetFPSAttachmentMatrix() const {
+    return BuildFPSModelMatrix(false);
+}
+
+glm::mat4 Weapon::BuildFPSModelMatrix(bool includeScale) const {
+    glm::mat4 model(1.0f);
+    model = glm::translate(
+        model,
+        glm::vec3(0.35f, -0.45f, -1.0f) + aimOffset + swayOffset
+    );
+
+    if (currentRecoil > 0.0f) {
+        model = glm::rotate(model, currentRecoil, glm::vec3(-1.0f, 0.0f, 0.0f));
+    }
+
+    if (includeScale) {
+        model = glm::scale(model, glm::vec3(0.15f));
+    }
+
+    return model;
+}
+
 bool Weapon::Shoot() {
+    std::cout << "[Shoot] called\n";
+    std::cout << " ammo=" << currentAmmo
+        << " isReloading=" << isReloading
+        << " shootTimer=" << shootTimer << "\n";
+
     if (currentAmmo <= 0) {
+        std::cout << "BLOCK: no ammo\n";
         std::cout << "No ammo! Press R to reload." << std::endl;
         return false;
     }
@@ -117,7 +149,7 @@ bool Weapon::Shoot() {
         isShooting = true;
         shootTimer = 0.0f;
 
-        // Ефект віддачі
+        
         currentRecoil = recoilAmount;
 
         std::cout << "Weapon fired! Ammo: " << currentAmmo << "/" << totalAmmo << std::endl;
@@ -130,7 +162,15 @@ bool Weapon::Shoot() {
             CreateShellEjection();
         }
 
+        std::cout << "SHOT ALLOWED\n";
         return true;
+    }
+
+    if (isReloading) {
+        std::cout << "BLOCK: reloading\n";
+    }
+    if (isShooting) {
+        std::cout << "BLOCK: cooldown\n";
     }
 
     return false;
@@ -156,7 +196,7 @@ void Weapon::Aim(bool aiming) {
     }
 }
 
-// Приватні методи анімації
+
 void Weapon::UpdateShootAnimation(float deltaTime) {
     shootTimer += deltaTime;
     if (shootTimer >= SHOOT_ANIMATION_TIME) {
@@ -176,10 +216,8 @@ void Weapon::UpdateRecoilAnimation(float deltaTime) {
 
 void Weapon::UpdateSwayAnimation(float deltaTime) {
     swayTimer += deltaTime * swaySpeed;
-    // Можна додати ефект хитавиці:
-    // glm::vec3 pos = GetPosition();
-    // pos.y += sin(swayTimer) * swayAmount * 0.1f;
-    // SetPosition(pos);
+    swayOffset.x = std::sin(swayTimer) * swayAmount;
+    swayOffset.y = std::cos(swayTimer * 0.8f) * swayAmount * 0.6f;
 }
 
 void Weapon::UpdateReloadAnimation(float deltaTime) {
@@ -187,7 +225,7 @@ void Weapon::UpdateReloadAnimation(float deltaTime) {
     if (reloadTimer >= RELOAD_TIME) {
         isReloading = false;
 
-        // Перезарядка
+        
         int needed = magazineSize - currentAmmo;
         int canLoad = std::min(needed, totalAmmo);
         totalAmmo -= canLoad;
@@ -202,22 +240,22 @@ void Weapon::UpdateAimAnimation(float deltaTime) {
     float progress = std::min(aimTimer / AIM_TIME, 1.0f);
 
     if (isAiming) {
-        // Плавний перехід до позиції прицілювання
+       
         aimOffset.y = glm::mix(0.0f, 0.1f, progress);
     }
     else {
-        // Повернення до нормальної позиції
+       
         aimOffset.y = glm::mix(0.1f, 0.0f, progress);
     }
 }
 
 void Weapon::CreateMuzzleFlash() {
     muzzleFlashTimer = MUZZLE_FLASH_TIME;
-    // Тут має бути створення графічного ефекту спалаху
+  
     std::cout << "Muzzle flash created" << std::endl;
 }
 
 void Weapon::CreateShellEjection() {
-    // Тут має бути створення ефекту викиду гільзи
+    
     std::cout << "Shell ejected" << std::endl;
 }

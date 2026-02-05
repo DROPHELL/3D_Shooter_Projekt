@@ -27,9 +27,16 @@ void Player::HandleMovement(float dt) {
     if (Input::IsKeyPressed(GLFW_KEY_A)) move -= camera.GetRight();
     if (Input::IsKeyPressed(GLFW_KEY_D)) move += camera.GetRight();
 
+    bool sprintPressed = Input::IsKeyPressed(GLFW_KEY_LEFT_SHIFT);
+    if (sprintPressed && !sprintKeyDown) {
+        sprintToggled = !sprintToggled;
+    }
+    sprintKeyDown = sprintPressed;
+
     isCrouching = Input::IsKeyPressed(GLFW_KEY_LEFT_CONTROL);
 
     move.y = 0.0f;
+    camera.UpdateWalkBob(glm::length(move) > 0.0f, dt);
     if (glm::length(move) > 0.0f) {
         move = glm::normalize(move);
     }
@@ -42,7 +49,8 @@ void Player::HandleMovement(float dt) {
     yVelocity += gravity * dt;
 
     glm::vec3 pos = GetPosition();
-    pos += move * speed * dt;
+    float moveSpeed = sprintToggled ? speed * sprintMultiplier : speed;
+    pos += move * moveSpeed * dt;
     pos.y += yVelocity * dt;
 
     float groundHeight = 0.0f;

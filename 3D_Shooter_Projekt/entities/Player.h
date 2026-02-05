@@ -22,8 +22,11 @@ private:
     float yVelocity = 0.0f;
     bool isGrounded = false;
     bool isCrouching = false;
+    bool sprintToggled = false;
+    bool sprintKeyDown = false;
     float standingHeight = 1.7f;
     float crouchHeight = 1.1f;
+    float sprintMultiplier = 1.6f;
 
     void HandleMovement(float dt);
 };

@@ -111,7 +111,13 @@
     <ClCompile Include="entities\Player.cpp">
       <Filter>Source Files\entities</Filter>
     </ClCompile>
+    <ClCompile Include="entities\SpookyManor.cpp">
+      <Filter>Source Files\entities</Filter>
+    </ClCompile>
     <ClCompile Include="entities\Cottage.cpp">
+      <Filter>Source Files\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="entities\Enemy.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -182,16 +188,25 @@
     <ClInclude Include="core\camera.h">
       <Filter>Source Files\core</Filter>
     </ClInclude>
-    <ClInclude Include="ui\AmmoHud.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="entities\Bullet.h">
       <Filter>Source Files\entities</Filter>
     </ClInclude>
     <ClInclude Include="entities\Player.h">
       <Filter>Source Files\entities</Filter>
     </ClInclude>
+    <ClInclude Include="ui\AmmoHud.h">
+      <Filter>Source Files\ui</Filter>
+    </ClInclude>
     <ClInclude Include="entities\Cottage.h">
+      <Filter>Source Files\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="entities\SpookyManor.h">
+      <Filter>Source Files\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="core\WeaponCamera.h">
+      <Filter>Source Files\core</Filter>
+    </ClInclude>
+    <ClInclude Include="entities\Enemy.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -268,7 +283,11 @@
     <None Include="Shaders\bullet_color.vs">
       <Filter>Source Files\Shaders</Filter>
     </None>
-    <None Include="Shaders\cottage.vs" />
-    <None Include="Shaders\cottage.fs" />
+    <None Include="Shaders\cottage.fs">
+      <Filter>Source Files\Shaders</Filter>
+    </None>
+    <None Include="Shaders\cottage.vs">
+      <Filter>Source Files\Shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>

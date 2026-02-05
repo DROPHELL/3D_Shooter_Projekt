@@ -14,12 +14,12 @@ bool Input::cursorLocked = true;
 void Input::Init(GLFWwindow* win) {
     window = win;
 
-    // Отримуємо початкову позицію миші
+    
     glfwGetCursorPos(window, &mouseX, &mouseY);
     lastMouseX = mouseX;
     lastMouseY = mouseY;
 
-    // Приховуємо курсор для FPS гри
+   
     if (cursorLocked) {
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
@@ -28,18 +28,18 @@ void Input::Init(GLFWwindow* win) {
 void Input::Update() {
     if (!window) return;
 
-    // Зберігаємо попередню позицію
+    
     lastMouseX = mouseX;
     lastMouseY = mouseY;
 
-    // Отримуємо нову позицію
+   
     glfwGetCursorPos(window, &mouseX, &mouseY);
 
-    // Обчислюємо дельту руху
+  
     mouseDeltaX = mouseX - lastMouseX;
     mouseDeltaY = mouseY - lastMouseY;
 
-    // Обнуляємо дельту якщо курсор не заблокований
+    
     if (!cursorLocked) {
         mouseDeltaX = 0.0;
         mouseDeltaY = 0.0;

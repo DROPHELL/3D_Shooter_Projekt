@@ -137,9 +137,11 @@
     <ClCompile Include="core\Window.cpp" />
     <ClCompile Include="entities\Bullet.cpp" />
     <ClCompile Include="entities\Cottage.cpp" />
+    <ClCompile Include="entities\Enemy.cpp" />
     <ClCompile Include="entities\Entity.cpp" />
     <ClCompile Include="entities\ground.cpp" />
     <ClCompile Include="entities\Player.cpp" />
+    <ClCompile Include="entities\SpookyManor.cpp" />
     <ClCompile Include="entities\Tree.cpp" />
     <ClCompile Include="entities\VegetationEntity.cpp" />
     <ClCompile Include="entities\Weapon.cpp" />
@@ -161,12 +163,15 @@
     <ClInclude Include="core\camera.h" />
     <ClInclude Include="core\Input.h" />
     <ClInclude Include="core\Time.h" />
+    <ClInclude Include="core\WeaponCamera.h" />
     <ClInclude Include="core\Window.h" />
     <ClInclude Include="entities\Bullet.h" />
     <ClInclude Include="entities\Cottage.h" />
+    <ClInclude Include="entities\Enemy.h" />
     <ClInclude Include="entities\Entity.h" />
     <ClInclude Include="entities\ground.h" />
     <ClInclude Include="entities\Player.h" />
+    <ClInclude Include="entities\SpookyManor.h" />
     <ClInclude Include="entities\Tree.h" />
     <ClInclude Include="entities\VegetationEntity.h" />
     <ClInclude Include="entities\Weapon.h" />

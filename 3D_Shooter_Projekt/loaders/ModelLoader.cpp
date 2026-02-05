@@ -24,28 +24,30 @@ static void ParseFaceVertex(
     std::stringstream ss(token);
     std::string part;
 
-    // position
+   
     if (std::getline(ss, part, '/'))
         pi = std::stoi(part);
 
-    // texcoord
+   
     if (std::getline(ss, part, '/')) {
         if (!part.empty())
             ti = std::stoi(part);
     }
 
-    // normal
+   
     if (std::getline(ss, part, '/')) {
         if (!part.empty())
             ni = std::stoi(part);
     }
 }
 
-void ModelLoader::LoadOBJ(
+static void LoadOBJInternal(
     const std::string& path,
     unsigned int& vao,
     unsigned int& vbo,
-    int& vertexCount
+    int& vertexCount,
+    glm::vec3* outMinBounds,
+    glm::vec3* outMaxBounds
 ) {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec2> uvs;
@@ -58,6 +60,8 @@ void ModelLoader::LoadOBJ(
         vao = 0;
         vbo = 0;
         vertexCount = 0;
+        if (outMinBounds) *outMinBounds = glm::vec3(0.0f);
+        if (outMaxBounds) *outMaxBounds = glm::vec3(0.0f);
         return;
     }
 
@@ -75,7 +79,7 @@ void ModelLoader::LoadOBJ(
         else if (type == "vt") {
             glm::vec2 uv;
             ss >> uv.x >> uv.y;
-            uv.y = 1.0f - uv.y; // OpenGL flip
+            uv.y = 1.0f - uv.y; 
             uvs.push_back(uv);
         }
         else if (type == "vn") {
@@ -93,7 +97,7 @@ void ModelLoader::LoadOBJ(
             if (face.size() < 3)
                 continue;
 
-            // 🔥 TRIANGULATION (fan method)
+         
             for (size_t i = 1; i + 1 < face.size(); ++i) {
                 std::string tri[3] = {
                     face[0],
@@ -147,6 +151,8 @@ void ModelLoader::LoadOBJ(
         vao = 0;
         vbo = 0;
         vertexCount = 0;
+        if (outMinBounds) *outMinBounds = glm::vec3(0.0f);
+        if (outMaxBounds) *outMaxBounds = glm::vec3(0.0f);
         return;
     }
 
@@ -164,6 +170,8 @@ void ModelLoader::LoadOBJ(
         vao = 0;
         vbo = 0;
         vertexCount = 0;
+        if (outMinBounds) *outMinBounds = glm::vec3(0.0f);
+        if (outMaxBounds) *outMaxBounds = glm::vec3(0.0f);
         return;
     }
 
@@ -184,21 +192,21 @@ void ModelLoader::LoadOBJ(
         GL_STATIC_DRAW
     );
 
-    glEnableVertexAttribArray(0); // position
+    glEnableVertexAttribArray(0); 
     glVertexAttribPointer(
         0, 3, GL_FLOAT, GL_FALSE,
         sizeof(Vertex),
         (void*)offsetof(Vertex, pos)
     );
 
-    glEnableVertexAttribArray(1); // normal
+    glEnableVertexAttribArray(1); 
     glVertexAttribPointer(
         1, 3, GL_FLOAT, GL_FALSE,
         sizeof(Vertex),
         (void*)offsetof(Vertex, normal)
     );
 
-    glEnableVertexAttribArray(2); // uv
+    glEnableVertexAttribArray(2); 
     glVertexAttribPointer(
         2, 2, GL_FLOAT, GL_FALSE,
         sizeof(Vertex),
@@ -206,4 +214,31 @@ void ModelLoader::LoadOBJ(
     );
 
     glBindVertexArray(0);
+
+    if (outMinBounds) {
+        *outMinBounds = minBounds;
+    }
+    if (outMaxBounds) {
+        *outMaxBounds = maxBounds;
+    }
+}
+
+void ModelLoader::LoadOBJ(
+    const std::string& path,
+    unsigned int& vao,
+    unsigned int& vbo,
+    int& vertexCount
+) {
+    LoadOBJInternal(path, vao, vbo, vertexCount, nullptr, nullptr);
+}
+
+void ModelLoader::LoadOBJWithBounds(
+    const std::string& path,
+    unsigned int& vao,
+    unsigned int& vbo,
+    int& vertexCount,
+    glm::vec3& outMinBounds,
+    glm::vec3& outMaxBounds
+) {
+    LoadOBJInternal(path, vao, vbo, vertexCount, &outMinBounds, &outMaxBounds);
 }

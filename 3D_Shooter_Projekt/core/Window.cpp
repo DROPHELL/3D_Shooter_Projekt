@@ -52,11 +52,15 @@ void Window::SwapBuffers() {
     glfwSwapBuffers(window);
 }
 
+void Window::SetTitle(const std::string& title) {
+    if (window) {
+        glfwSetWindowTitle(window, title.c_str());
+    }
+}
+
 GLFWwindow* Window::GetNativeWindow() const {
     return window;
 }
-
-// ============= НОВІ МЕТОДИ =============
 
 void Window::Close() {
     if (window) {

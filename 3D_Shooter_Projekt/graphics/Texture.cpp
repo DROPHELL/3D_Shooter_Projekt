@@ -175,12 +175,20 @@ void Texture::SetupDefaultParameters() {
         useMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-#ifdef GL_TEXTURE_MAX_ANISOTROPY_EXT
+#if defined(GL_TEXTURE_MAX_ANISOTROPY_EXT) || defined(GL_TEXTURE_MAX_ANISOTROPY)
     if (useMipmaps) {
         GLfloat maxAnisotropy = 0.0f;
+#ifdef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
         glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAnisotropy);
+#elif defined(GL_MAX_TEXTURE_MAX_ANISOTROPY)
+        glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAnisotropy);
+#endif
         if (maxAnisotropy > 0.0f) {
+#ifdef GL_TEXTURE_MAX_ANISOTROPY_EXT
             glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAnisotropy);
+#else
+            glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, maxAnisotropy);
+#endif
         }
     }
 #endif

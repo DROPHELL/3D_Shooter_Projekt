@@ -53,6 +53,9 @@ int main() {
             throw std::runtime_error("Failed to init GLAD");
         std::cout << "GLAD initialized" << std::endl;
 
+        glfwSwapInterval(1);
+        glEnable(GL_MULTISAMPLE);
+
         
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(GL_LEQUAL);
@@ -356,7 +359,7 @@ int main() {
         std::random_device enemyRd;
         std::mt19937 enemyGen(enemyRd());
         std::uniform_real_distribution<float> enemyPosDist(-120.0f, 120.0f);
-        const int enemyCount = 4;
+        const int enemyCount = 12;
         const float enemyColliderRadius = 0.8f;
 
         for (int i = 0; i < enemyCount; ++i) {
@@ -382,11 +385,11 @@ int main() {
 
             auto& enemy = scene.CreateEntity<Enemy>();
            enemy.SetGround(&ground);
-           enemy.SetGroundOffset(enemyColliderRadius);
+            enemy.SetGroundOffset(0.0f);
             int variant = i % 2;
             enemy.SetModelPath(enemyModels[variant]);
             enemy.SetTexturePath(enemyTextures[variant]);
-            enemy.SetPosition({ x, groundY + enemyColliderRadius, z });
+            enemy.SetPosition({ x, groundY, z });
             enemy.SetScale(glm::vec3(0.8f));
             enemy.SetTarget(&player);
             enemy.SetRadius(enemyColliderRadius);
@@ -402,8 +405,7 @@ int main() {
                 true
             );
         }
-
-       
+     
         std::cout << "\n=== GAME STARTED ===" << std::endl;
         std::cout << "Controls:" << std::endl;
         std::cout << "  WASD - Move" << std::endl;

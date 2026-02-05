@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-// Forward declaration
+
 class Renderer;
 
 class Ground : public Entity {
@@ -16,16 +16,14 @@ public:
     Ground();
     ~Ground();
 
-    // ОНОВЛЕНО: Initialize НЕ обов'язковий
-    // void Initialize() override; // Видаляємо override, якщо метод не чисто віртуальний
 
-    void Initialize(); // Без override
+    void Initialize(); 
     void Update(float deltaTime) override;
 
-    // ВАЖЛИВО: Змінена сигнатура!
+    
     void Render(Renderer& renderer) override;
 
-    // Налаштування текстур
+    
     void SetTextures(std::shared_ptr<Texture> blend,
         std::shared_ptr<Texture> dirt,
         std::shared_ptr<Texture> grass,
@@ -45,7 +43,7 @@ private:
     unsigned int ebo = 0;
     unsigned int indicesCount = 0;
 
-    // Текстури
+    
     std::shared_ptr<Texture> blendMap;
     std::shared_ptr<Texture> dirtTex;
     std::shared_ptr<Texture> grassTex;
@@ -53,11 +51,11 @@ private:
     std::shared_ptr<Texture> pathTex;
     std::shared_ptr<Texture> mudTex;
 
-    // Параметри
+   
     float textureScale = 50.0f;
     bool useMultipleTextures = true;
 
-    // Генерація сітки
+    
     void GenerateGrid(float size, int subdivisions);
     void LoadBlendMapData(const std::string& path);
 

@@ -13,6 +13,7 @@ public:
     void Render(Renderer& renderer) override;
 
     bool IsAlive() const { return alive; }
+    void Kill() { alive = false; }
 
 private:
     static unsigned int sharedVao;

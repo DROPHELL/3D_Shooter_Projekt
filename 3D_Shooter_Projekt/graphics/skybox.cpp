@@ -1,5 +1,6 @@
 ﻿#include "skybox.h"
 #include "shader.h"
+#include "Renderer.h"
 #include "loaders/AssetManager.h"
 #include "core/camera.h"
 #include <glad/glad.h>
@@ -9,9 +10,9 @@
 #include <array>
 #include <glm/gtc/matrix_transform.hpp>
 
-// Вершини для куба неба (36 вершин)
+
 static const float skyboxVertices[] = {
-    // positions          
+         
     -1.0f,  1.0f, -1.0f,
     -1.0f, -1.0f, -1.0f,
      1.0f, -1.0f, -1.0f,
@@ -56,7 +57,7 @@ static const float skyboxVertices[] = {
 };
 
 Skybox::Skybox() {
-    // Конструктор за замовчуванням
+   
 }
 
 Skybox::Skybox(const std::vector<std::string>& faces) {
@@ -70,7 +71,7 @@ Skybox::~Skybox() {
 }
 
 void Skybox::Initialize() {
-    // Використовуємо стандартні текстури неба
+    
     std::vector<std::string> faces = GetDefaultFaces();
     Initialize(faces);
 }
@@ -81,10 +82,10 @@ void Skybox::Initialize(const std::vector<std::string>& faces) {
         return;
     }
 
-    // Створюємо геометрію куба
+    
     CreateCube();
 
-    // Завантажуємо текстури
+    
     cubemap = LoadCubemap(faces);
 
     initialized = true;
@@ -92,17 +93,17 @@ void Skybox::Initialize(const std::vector<std::string>& faces) {
 }
 
 void Skybox::CreateCube() {
-    // Створюємо VAO та VBO
+    
     glGenVertexArrays(1, &vao);
     glGenBuffers(1, &vbo);
 
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
-    // Копіюємо вершини у буфер
+    
     glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), skyboxVertices, GL_STATIC_DRAW);
 
-    // Налаштовуємо атрибути вершин
+   
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
 
@@ -118,7 +119,6 @@ unsigned int Skybox::LoadCubemap(const std::vector<std::string>& faces) {
     glGenTextures(1, &textureID);
     glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
 
-    // Налаштування фліпу текстур
     stbi_set_flip_vertically_on_load(false);
 
     int width, height, nrChannels;
@@ -153,7 +153,6 @@ unsigned int Skybox::LoadCubemap(const std::vector<std::string>& faces) {
         }
     }
 
-    // Налаштування параметрів текстури
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -164,7 +163,6 @@ unsigned int Skybox::LoadCubemap(const std::vector<std::string>& faces) {
 }
 
 std::vector<std::string> Skybox::GetDefaultFaces() {
-    // Стандартні текстури неба (можна замінити на свої)
     return {
         "Assets/Skybox/right.png",
         "Assets/Skybox/left.png",
@@ -175,84 +173,88 @@ std::vector<std::string> Skybox::GetDefaultFaces() {
     };
 }
 
-// Основний метод рендерингу (простий варіант)
+
 void Skybox::Render(const Camera& camera, float aspectRatio) {
     if (!initialized || cubemap == 0) {
         std::cerr << "Skybox not initialized, skipping render" << std::endl;
         return;
     }
 
-    // Отримуємо шейдер
+  
     Shader* shader = AssetManager::GetShader("skybox");
     if (!shader) {
         std::cerr << "Skybox shader not found!" << std::endl;
         return;
     }
 
-    // Обчислюємо матриці
+  
     float fov = 45.0f;
     float nearPlane = 0.1f;
     float farPlane = 100.0f;
     glm::mat4 projection = glm::perspective(glm::radians(fov), aspectRatio, nearPlane, farPlane);
-    glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix())); // Без трансляції
+    glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix())); 
 
-    // Рендеримо
-    RenderInternal(shader, view, projection);
+   
+    RenderInternal(shader, view, projection, nullptr);
 }
 
-// Метод рендерингу з готовою projection матрицею
+
 void Skybox::Render(Renderer& renderer, const Camera& camera, const glm::mat4& projection) {
     if (!initialized || cubemap == 0) {
         std::cerr << "Skybox not initialized, skipping render" << std::endl;
         return;
     }
 
-    // Отримуємо шейдер
+
     Shader* shader = AssetManager::GetShader("skybox");
     if (!shader) {
         std::cerr << "Skybox shader not found!" << std::endl;
         return;
     }
 
-    // Обчислюємо view матрицю без трансляції
+  
     glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
 
-    // Рендеримо
-    RenderInternal(shader, view, projection);
+ 
+    RenderInternal(shader, view, projection, &renderer);
 }
 
-// Внутрішній метод рендерингу (спільна логіка)
-void Skybox::RenderInternal(Shader* shader, const glm::mat4& view, const glm::mat4& projection) {
+
+void Skybox::RenderInternal(Shader* shader, const glm::mat4& view, const glm::mat4& projection, Renderer* renderer) {
     if (!shader) return;
 
-    // Зберігаємо поточний стан OpenGL
+   
     GLint prevDepthFunc;
     GLboolean prevDepthMask;
     glGetIntegerv(GL_DEPTH_FUNC, &prevDepthFunc);
     glGetBooleanv(GL_DEPTH_WRITEMASK, &prevDepthMask);
 
-    // ✅ ВИПРАВЛЕННЯ: ДОДАЄМО ЦІ ДВА РЯДКИ
-    glDepthMask(GL_FALSE);  // Вимкнення запису в depth buffer
-    glDepthFunc(GL_LEQUAL); // Skybox малюється тільки на найбільшій глибині
+   
+    glDepthMask(GL_FALSE);  
+    glDepthFunc(GL_LEQUAL); 
 
-    // Використовуємо шейдер
+ 
     shader->Use();
 
-    // Передаємо матриці в шейдер
+ 
     shader->SetMat4("view", view);
     shader->SetMat4("projection", projection);
 
-    // Прив'язуємо текстуру неба
+
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, cubemap);
     shader->SetInt("skybox", 0);
 
-    // Малюємо куб неба
+
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
 
-    // ✅ ВИПРАВЛЕННЯ: повертаємо попередній стан
+    if (renderer) {
+        renderer->RegisterDrawCall(36, 12);
+    }
+
+
     glDepthFunc(prevDepthFunc);
     glDepthMask(prevDepthMask);
 }

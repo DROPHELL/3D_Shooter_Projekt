@@ -3,25 +3,36 @@
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
+#include <cmath>
+#include <algorithm>
 
 Camera::Camera(const glm::vec3& startPos)
     : position(startPos) {
     UpdateVectors();
 }
 
-void Camera::Update(float dt) {
-    (void)dt;
+void Camera::SetRotation(float newYaw, float newPitch) {
+    yaw = newYaw;
+    pitch = newPitch;
 
+    if (pitch > 89.0f) pitch = 89.0f;
+    if (pitch < -89.0f) pitch = -89.0f;
+
+    UpdateVectors();
+}
+
+void Camera::Update(float dt) {
     float xOffset = Input::GetMouseDeltaX();
     float yOffset = Input::GetMouseDeltaY();
 
     ProcessMouseMovement(xOffset, -yOffset);
+    UpdateSway(dt);
 }
 
 void Camera::ProcessKeyboard(int direction, float deltaTime) {
     float velocity = speed * deltaTime;
 
-    // Біг при Shift
+    
     if (Input::IsKeyPressed(GLFW_KEY_LEFT_SHIFT)) {
         velocity *= 1.8f;
     }
@@ -47,7 +58,7 @@ void Camera::ProcessKeyboard(int direction, float deltaTime) {
         break;
     }
 
-    // Обмеження висоти
+    
     if (position.y < 1.7f) position.y = 1.7f;
 }
 
@@ -58,7 +69,7 @@ void Camera::ProcessMouseMovement(float xoffset, float yoffset, bool constrainPi
     yaw += xoffset;
     pitch += yoffset;
 
-    // Обмеження кута нахилу
+    
     if (constrainPitch) {
         if (pitch > 89.0f)
             pitch = 89.0f;
@@ -66,33 +77,55 @@ void Camera::ProcessMouseMovement(float xoffset, float yoffset, bool constrainPi
             pitch = -89.0f;
     }
 
+    swayTarget.x = std::clamp(-xoffset * swayAmount, -0.02f, 0.02f);
+    swayTarget.y = std::clamp(-yoffset * swayAmount, -0.02f, 0.02f);
+    swayTarget.z = 0.0f;
+
     UpdateVectors();
 }
 
 glm::mat4 Camera::GetViewMatrix() const {
     return glm::lookAt(
-        position,
-        position + front,
+        position + bobOffset + swayOffset,
+        position + bobOffset + swayOffset + front,
         up
     );
 }
 
 glm::mat4 Camera::GetWeaponViewMatrix() const {
-    // Для зброї - зміщений FPS вид
+    
     glm::vec3 weaponPosition = position +
         (right * weaponOffset.x) +
         (up * weaponOffset.y) +
         (front * weaponOffset.z);
 
     return glm::lookAt(
-        weaponPosition,
-        weaponPosition + front,
+        weaponPosition + bobOffset + swayOffset,
+        weaponPosition + bobOffset + swayOffset + front,
         up
     );
 }
 
+void Camera::UpdateWalkBob(bool isMoving, float deltaTime) {
+    if (isMoving) {
+        bobTimer += deltaTime * bobSpeed;
+        bobOffset.y = std::sin(bobTimer) * bobAmount;
+        bobOffset.x = std::cos(bobTimer * 0.5f) * bobHorizontalAmount;
+    }
+    else {
+        bobTimer = 0.0f;
+        float blend = std::min(1.0f, deltaTime * 10.0f);
+        bobOffset = glm::mix(bobOffset, glm::vec3(0.0f), blend);
+    }
+}
+
+void Camera::UpdateSway(float deltaTime) {
+    float blend = std::min(1.0f, deltaTime * swayReturnSpeed);
+    swayOffset = glm::mix(swayOffset, swayTarget, blend);
+}
+
 void Camera::UpdateVectors() {
-    // Обчислюємо напрямок камери
+    
     glm::vec3 newFront;
     newFront.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
     newFront.y = sin(glm::radians(pitch));
@@ -100,7 +133,7 @@ void Camera::UpdateVectors() {
 
     front = glm::normalize(newFront);
 
-    // Вектори право/верх
+   
     right = glm::normalize(glm::cross(front, worldUp));
     up = glm::normalize(glm::cross(right, front));
 }

@@ -2,6 +2,8 @@
 #include <glad/glad.h>
 #include <stdexcept>
 #include <iostream>
+#include <vector>
+#include <cmath>
 
 #include "graphics/shader.h"
 #include "graphics/Texture.h"
@@ -20,6 +22,10 @@ Tree::Tree(const std::string& modelPath, const std::string& texturePath)
 }
 
 std::unordered_map<std::string, Tree::MeshCache> Tree::meshCache;
+unsigned int Tree::lowLodVao = 0;
+unsigned int Tree::lowLodVbo = 0;
+int Tree::lowLodVertexCount = 0;
+int Tree::lowLodRefCount = 0;
 
 Tree::~Tree() {
     auto it = meshCache.find(modelPath);
@@ -30,6 +36,16 @@ Tree::~Tree() {
             if (it->second.vbo != 0) glDeleteBuffers(1, &it->second.vbo);
             meshCache.erase(it);
         }
+    }
+
+    lowLodRefCount--;
+    if (lowLodRefCount <= 0) {
+        if (lowLodVao != 0) glDeleteVertexArrays(1, &lowLodVao);
+        if (lowLodVbo != 0) glDeleteBuffers(1, &lowLodVbo);
+        lowLodVao = 0;
+        lowLodVbo = 0;
+        lowLodVertexCount = 0;
+        lowLodRefCount = 0;
     }
 }
 
@@ -43,6 +59,41 @@ void Tree::Initialize() {
     vao = entry.vao;
     vbo = entry.vbo;
     vertexCount = entry.vertexCount;
+
+    if (lowLodRefCount == 0) {
+        std::vector<float> lodVertices = {
+            -0.5f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f, 0.0f,
+             0.5f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,  1.0f, 0.0f,
+             0.5f, 1.0f, 0.0f,  0.0f, 0.0f, 1.0f,  1.0f, 1.0f,
+
+             0.5f, 1.0f, 0.0f,  0.0f, 0.0f, 1.0f,  1.0f, 1.0f,
+            -0.5f, 1.0f, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f, 1.0f,
+            -0.5f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f, 0.0f
+        };
+
+        lowLodVertexCount = static_cast<int>(lodVertices.size() / 8);
+        glGenVertexArrays(1, &lowLodVao);
+        glGenBuffers(1, &lowLodVbo);
+
+        glBindVertexArray(lowLodVao);
+        glBindBuffer(GL_ARRAY_BUFFER, lowLodVbo);
+        glBufferData(GL_ARRAY_BUFFER, lodVertices.size() * sizeof(float),
+            lodVertices.data(), GL_STATIC_DRAW);
+
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float),
+            (void*)(3 * sizeof(float)));
+
+        glEnableVertexAttribArray(2);
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float),
+            (void*)(6 * sizeof(float)));
+
+        glBindVertexArray(0);
+    }
+    lowLodRefCount++;
 
     SetScale(glm::vec3(0.1f));
 
@@ -68,19 +119,32 @@ void Tree::Render(Renderer& renderer) {
         return;
     }
 
-    if (glm::length(GetPosition() - renderer.GetCameraPosition()) > 200.0f) {
+    float distanceToCamera = glm::length(GetPosition() - renderer.GetCameraPosition());
+    if (distanceToCamera > 200.0f) {
         return;
     }
 
+    const bool useLowLod = distanceToCamera > 80.0f;
+
     shader->Use();
 
-    shader->SetMat4("model", GetModelMatrix());
+    glm::mat4 model = GetModelMatrix();
+    if (useLowLod) {
+        glm::vec3 toCamera = renderer.GetCameraPosition() - GetPosition();
+        float angle = std::atan2(toCamera.x, toCamera.z);
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, GetPosition() - glm::vec3(0.0f, collisionHeight * 0.5f, 0.0f));
+        model = glm::rotate(model, angle, glm::vec3(0.0f, 1.0f, 0.0f));
+        model = glm::scale(model, glm::vec3(collisionRadius * 2.0f, collisionHeight, 1.0f));
+    }
+
+    shader->SetMat4("model", model);
     shader->SetMat4("view", renderer.GetView());
     shader->SetMat4("projection", renderer.GetProjection());
+    shader->SetVec3("viewPos", renderer.GetCameraPosition());
     shader->SetVec3("lightDir", glm::normalize(glm::vec3(-0.3f, -1.0f, -0.2f)));
-    shader->SetVec3("fogColor", glm::vec3(0.65f, 0.7f, 0.75f));
-    shader->SetFloat("fogNear", 80.0f);
-    shader->SetFloat("fogFar", 260.0f);
+    renderer.ApplyFog(*shader);
+    renderer.ApplyTonemap(*shader);
 
     if (texture) {
         texture->Bind(0);
@@ -95,9 +159,13 @@ void Tree::Render(Renderer& renderer) {
     glDisable(GL_CULL_FACE);
     glDisable(GL_BLEND);
 
-    glBindVertexArray(vao);
-    glDrawArrays(GL_TRIANGLES, 0, vertexCount);
+    const int drawVertexCount = useLowLod ? lowLodVertexCount : vertexCount;
+    glBindVertexArray(useLowLod ? lowLodVao : vao);
+    glDrawArrays(GL_TRIANGLES, 0, drawVertexCount);
     glBindVertexArray(0);
+
+    renderer.RegisterDrawCall(static_cast<uint32_t>(drawVertexCount),
+        static_cast<uint32_t>(drawVertexCount / 3));
 
     if (!depthTestWasEnabled) {
         glDisable(GL_DEPTH_TEST);

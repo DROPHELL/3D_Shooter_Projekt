@@ -22,19 +22,20 @@ public:
     void Initialize();
     void Update(float deltaTime);
 
-    // Raycast
+
     RaycastResult Raycast(const glm::vec3& start,
         const glm::vec3& direction,
         float maxDistance = 100.0f);
 
-    // Додавання/видалення коллайдерів
-    void AddCollider(const Collider& collider, void* owner = nullptr);
+   
+    void AddCollider(const Collider& collider, void* owner = nullptr, bool isStatic = true);
     void RemoveCollider(void* owner);
+    void UpdateColliderCenter(void* owner, const glm::vec3& center);
 
-    // Перевірка колізій
+
     bool CheckCollision(const Collider& a, const Collider& b);
 
-    // Гравітація
+ 
     void SetGravity(const glm::vec3& gravity) { this->gravity = gravity; }
     glm::vec3 GetGravity() const { return gravity; }
 
@@ -49,7 +50,7 @@ private:
     std::vector<PhysicsObject> objects;
     glm::vec3 gravity = glm::vec3(0.0f, -9.81f, 0.0f);
 
-    // Приватні методи
+ 
     bool RaySphereIntersect(const glm::vec3& start, const glm::vec3& dir,
         const glm::vec3& center, float radius,
         float& t) const;

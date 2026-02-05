@@ -10,14 +10,10 @@ struct Collider {
     ColliderType type = ColliderType::Box;
 
     glm::vec3 center{ 0.0f };
-
-    // Box
     glm::vec3 halfSize{ 0.5f };
 
-    // Sphere
     float radius = 0.5f;
 
-    /* ---------- FACTORIES ---------- */
 
     static Collider Box(
         const glm::vec3& center,
@@ -27,7 +23,7 @@ struct Collider {
         c.type = ColliderType::Box;
         c.center = center;
         c.halfSize = halfSize;
-        c.radius = 0.0f; // 🔒 безпечно
+        c.radius = 0.0f; 
         return c;
     }
 
@@ -39,7 +35,7 @@ struct Collider {
         c.type = ColliderType::Sphere;
         c.center = center;
         c.radius = radius;
-        c.halfSize = glm::vec3(0.0f); // 🔒 безпечно
+        c.halfSize = glm::vec3(0.0f); 
         return c;
     }
 };

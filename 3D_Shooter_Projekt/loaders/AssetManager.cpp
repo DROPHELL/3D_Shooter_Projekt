@@ -6,7 +6,6 @@
 #include <fstream>
 #include <ctime>
 
-// Для файлової системи
 #if __cplusplus >= 201703L
 #include <filesystem>
 namespace fs = std::filesystem;
@@ -15,15 +14,11 @@ namespace fs = std::filesystem;
 #include <sys/types.h>
 #endif
 
-/* ================= STATIC STORAGE ================= */
-
 bool AssetManager::initialized = false;
 bool AssetManager::hotReloadEnabled = false;
 std::unordered_map<std::string, std::unique_ptr<Shader>> AssetManager::shaders;
 std::unordered_map<std::string, std::unique_ptr<Texture>> AssetManager::textures;
 std::vector<AssetManager::FileWatcher> AssetManager::watchedFiles;
-
-/* ================= INIT ================= */
 
 void AssetManager::Init()
 {
@@ -33,8 +28,6 @@ void AssetManager::Init()
     }
 
     std::cout << "[AssetManager] Initializing..." << std::endl;
-
-    /* ---------- SHADERS ---------- */
 
     try {
         LoadShader("ground", "Shaders/ground.vs", "Shaders/ground.fs");
@@ -116,16 +109,14 @@ void AssetManager::Init()
         std::cout << "  Failed to load cottage shader: " << e.what() << std::endl;
     }
 
-    /* ---------- TEXTURES ---------- */
 
-    // Ground textures
     std::vector<std::pair<std::string, std::string>> groundTextures = {
         {"ground_blend", "Assets/Textures/ground/blendMap.png"},
         {"ground_dirt", "Assets/Textures/ground/dirt.png"},
         {"ground_grass", "Assets/Textures/ground/grass_base.png"},
         {"ground_path", "Assets/Textures/ground/path.png"},
         {"ground_mud", "Assets/Textures/ground/mud.png"}
-        // {"ground_rock", "Assets/Textures/ground/rock.png"} // REMOVE or add file
+        
     };
 
     for (const auto& [name, path] : groundTextures) {
@@ -138,7 +129,7 @@ void AssetManager::Init()
         }
     }
 
-    // Vegetation textures
+    
     std::vector<std::pair<std::string, std::string>> vegetationTextures = {
         {"grass_blades", "Assets/Textures/foliage/grass_blades.png"},
         {"grass_flowers", "Assets/Textures/foliage/grassFlowers.png"},
@@ -156,20 +147,9 @@ void AssetManager::Init()
         }
     }
 
-    // Weapon textures
-    /*
-    try {
-        LoadTexture("weapon_pistol", "Assets/Models/Weapons/Pistol/Pistol02.png", false, true);
-        std::cout << "  Loaded texture: weapon_pistol" << std::endl;
-    }
-    catch (const std::exception& e) {
-        std::cout << "  Failed to load weapon texture: " << e.what() << std::endl;
-    }
-    */
-
     initialized = true;
 
-    // Hot reload для шейдерів (тільки в debug)
+
 #ifdef _DEBUG
     SetHotReloadEnabled(true);
 #endif
@@ -178,8 +158,6 @@ void AssetManager::Init()
     std::cout << "[AssetManager] Loaded " << shaders.size() << " shaders and "
         << textures.size() << " textures" << std::endl;
 }
-
-/* ================= CLEANUP ================= */
 
 void AssetManager::Clear()
 {
@@ -192,8 +170,6 @@ void AssetManager::Clear()
     initialized = false;
     std::cout << "[AssetManager] All assets cleared" << std::endl;
 }
-
-/* ================= SHADER MANAGEMENT ================= */
 
 void AssetManager::LoadShader(const std::string& name,
     const std::string& vertPath, const std::string& fragPath) {
@@ -234,7 +210,6 @@ bool AssetManager::HasShader(const std::string& name)
     return shaders.find(name) != shaders.end();
 }
 
-/* ================= TEXTURE MANAGEMENT ================= */
 
 void AssetManager::LoadTexture(const std::string& name, const std::string& path,
     bool flipUV, bool mipmaps)
@@ -245,7 +220,7 @@ void AssetManager::LoadTexture(const std::string& name, const std::string& path,
         auto texture = std::make_unique<Texture>(path, flipUV, mipmaps);
         textures[name] = std::move(texture);
 
-        // Додаємо до списку відстеження для hot reload
+        
         if (hotReloadEnabled) {
             WatchFile(path);
         }
@@ -275,28 +250,18 @@ bool AssetManager::HasTexture(const std::string& name)
     return textures.find(name) != textures.end();
 }
 
-/* ================= STATISTICS ================= */
-
 AssetManager::Statistics AssetManager::GetStats()
 {
     Statistics stats;
     stats.shaderCount = shaders.size();
     stats.textureCount = textures.size();
-    stats.modelCount = 0; // Додайте, якщо є моделі
+    stats.modelCount = 0;
     stats.totalMemoryUsage = 0;
 
-    // Приблизний розрахунок пам'яті для текстур (приклад)
-    // Можна додати метод GetMemoryUsage() в клас Texture
-    /*
-    for (const auto& [name, texture] : textures) {
-        // stats.totalMemoryUsage += texture->GetMemoryUsage();
-    }
-    */
+
 
     return stats;
 }
-
-/* ================= HOT RELOAD ================= */
 
 void AssetManager::SetHotReloadEnabled(bool enabled)
 {
@@ -306,7 +271,7 @@ void AssetManager::SetHotReloadEnabled(bool enabled)
 
 void AssetManager::WatchFile(const std::string& filePath)
 {
-    // Перевіряємо, чи вже відстежуємо цей файл
+    
     for (const auto& watcher : watchedFiles) {
         if (watcher.filePath == filePath) {
             return;
@@ -337,23 +302,20 @@ void AssetManager::Update()
             watcher.lastModified = currentModified;
             anyFileChanged = true;
 
-            // Тут можна додати логіку перезавантаження ресурсу
-            // Наприклад, знайти який шейдер використовує цей файл та перезавантажити його
+           
         }
     }
 
     if (anyFileChanged) {
         std::cout << "[AssetManager] Some watched files changed. Consider reloading assets." << std::endl;
-        // Тут можна викликати подію або callback для перезавантаження ресурсів
+       
     }
 }
 
 void AssetManager::CheckForChanges()
 {
-    Update(); // Просто викликаємо існуючий метод Update
+    Update(); 
 }
-
-/* ================= UTILITY ================= */
 
 std::time_t AssetManager::GetFileModificationTime(const std::string& path)
 {
@@ -381,7 +343,6 @@ std::time_t AssetManager::GetFileModificationTime(const std::string& path)
     return 0;
 }
 
-/* ================= DEBUG ================= */
 
 void AssetManager::PrintLoadedAssets()
 {

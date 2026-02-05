@@ -6,7 +6,7 @@
 #include <memory>
 #include <glm/glm.hpp>
 
-// Forward declarations
+
 class Shader;
 class Texture;
 class Renderer;
@@ -20,7 +20,7 @@ public:
     void Initialize();
     void Update(float deltaTime) override;
 
-    // ВАЖЛИВО: Змінена сигнатура!
+   
     void Render(Renderer& renderer) override;
 
     float GetCollisionRadius() const { return collisionRadius; }
@@ -35,12 +35,12 @@ public:
     }
 
 private:
-    // Графічні дані
+    
     unsigned int vao = 0;
     unsigned int vbo = 0;
-    int vertexCount = 0;  // ЗМІНЕНО: з unsigned int на int!
+    int vertexCount = 0;  
 
-    // Ресурси
+ 
     std::shared_ptr<Texture> texture;
 
     std::string modelPath = "Assets/Models/Trees/tree5/pinet1.obj";
@@ -54,8 +54,12 @@ private:
     };
 
     static std::unordered_map<std::string, MeshCache> meshCache;
+    static unsigned int lowLodVao;
+    static unsigned int lowLodVbo;
+    static int lowLodVertexCount;
+    static int lowLodRefCount;
 
-    // Колізія
+  
     float collisionRadius = 1.0f;
     float collisionHeight = 5.0f;
 };

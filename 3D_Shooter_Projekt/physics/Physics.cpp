@@ -1,10 +1,19 @@
 ﻿#include "Physics.h"
 #include <iostream>
 #include <algorithm>
-#include <cmath>  // 🔴 Додано для sqrt
+#include <cmath>  
 
 Physics::Physics() {
     std::cout << "Physics system created" << std::endl;
+}
+
+void Physics::UpdateColliderCenter(void* owner, const glm::vec3& center) {
+    for (auto& obj : objects) {
+        if (obj.owner == owner) {
+            obj.collider.center = center;
+            break;
+        }
+    }
 }
 
 Physics::~Physics() {
@@ -17,16 +26,16 @@ void Physics::Initialize() {
 }
 
 void Physics::Update(float deltaTime) {
-    // Просте оновлення фізики
+
     for (auto& obj : objects) {
         if (!obj.isStatic) {
-            // Застосовуємо гравітацію
+            
             obj.velocity += gravity * deltaTime;
 
-            // Рухаємо об'єкт
+           
             obj.collider.center += obj.velocity * deltaTime;
 
-            // Проста перевірка колізій з землею (Y=0)
+         
             if (obj.collider.center.y - obj.collider.radius < 0.0f) {
                 obj.collider.center.y = obj.collider.radius;
                 obj.velocity.y = 0.0f;
@@ -35,12 +44,12 @@ void Physics::Update(float deltaTime) {
     }
 }
 
-void Physics::AddCollider(const Collider& collider, void* owner) {
+void Physics::AddCollider(const Collider& collider, void* owner, bool isStatic) {
     PhysicsObject obj;
     obj.collider = collider;
     obj.owner = owner;
     obj.velocity = glm::vec3(0.0f);
-    obj.isStatic = (owner == nullptr); // Статичні об'єкти не рухаються
+    obj.isStatic = isStatic;
 
     objects.push_back(obj);
     std::cout << "Collider added to physics system" << std::endl;
@@ -64,7 +73,7 @@ RaycastResult Physics::Raycast(const glm::vec3& start,
 
     glm::vec3 dir = glm::normalize(direction);
 
-    // Перевіряємо всі об'єкти
+   
     for (const auto& obj : objects) {
         float t = maxDistance;
         bool hit = false;
@@ -93,7 +102,7 @@ RaycastResult Physics::Raycast(const glm::vec3& start,
         }
     }
 
-    // Перевірка землі (Y=0)
+  
     if (dir.y < 0.0f) {
         float t = -start.y / dir.y;
         if (t > 0.0f && t < result.distance) {
@@ -101,7 +110,7 @@ RaycastResult Physics::Raycast(const glm::vec3& start,
             result.distance = t;
             result.point = start + dir * t;
             result.normal = glm::vec3(0.0f, 1.0f, 0.0f);
-            result.hitObject = nullptr; // Земля
+            result.hitObject = nullptr;
         }
     }
 
@@ -122,7 +131,7 @@ bool Physics::RaySphereIntersect(const glm::vec3& start, const glm::vec3& dir,
         return false;
     }
 
-    float sqrtDisc = std::sqrt(discriminant);  // 🔴 Виправлено: std::sqrt замість sqrt
+    float sqrtDisc = std::sqrt(discriminant);  
     float t1 = (-b - sqrtDisc) / (2.0f * a);
     float t2 = (-b + sqrtDisc) / (2.0f * a);
 
@@ -152,7 +161,6 @@ bool Physics::RayBoxIntersect(const glm::vec3& start, const glm::vec3& dir,
 
     t = tminVal;
 
-    // Обчислюємо нормаль
     if (tmin.x > tmin.y && tmin.x > tmin.z) {
         normal = glm::vec3(invDir.x < 0 ? 1.0f : -1.0f, 0.0f, 0.0f);
     }
@@ -168,12 +176,12 @@ bool Physics::RayBoxIntersect(const glm::vec3& start, const glm::vec3& dir,
 
 bool Physics::CheckCollision(const Collider& a, const Collider& b) {
     if (a.type == ColliderType::Sphere && b.type == ColliderType::Sphere) {
-        // Sphere-Sphere
+
         float distance = glm::distance(a.center, b.center);
         return distance < (a.radius + b.radius);
     }
     else if (a.type == ColliderType::Box && b.type == ColliderType::Box) {
-        // Box-Box (AABB)
+       
         glm::vec3 amin = a.center - a.halfSize;
         glm::vec3 amax = a.center + a.halfSize;
         glm::vec3 bmin = b.center - b.halfSize;
@@ -184,6 +192,5 @@ bool Physics::CheckCollision(const Collider& a, const Collider& b) {
             (amin.z <= bmax.z && amax.z >= bmin.z);
     }
 
-    // Для спрощення, інші типи колізій не реалізовані
     return false;
 }

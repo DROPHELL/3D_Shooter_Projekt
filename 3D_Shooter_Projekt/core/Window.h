@@ -1,6 +1,8 @@
 ﻿#pragma once
 struct GLFWwindow;
 
+#include <string>
+
 class Window {
 public:
     Window(int width, int height, const char* title);
@@ -9,8 +11,9 @@ public:
     bool ShouldClose() const;
     void PollEvents();
     void SwapBuffers();
+    void SetTitle(const std::string& title);
 
-    // Додано нові методи
+    
     void Close();
     int GetWidth() const;
     int GetHeight() const;

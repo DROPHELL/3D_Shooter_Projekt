@@ -143,6 +143,8 @@ void Bullet::Render(Renderer& renderer) {
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
 
+    renderer.RegisterDrawCall(36, 12);
+
     if (cullWasEnabled) {
         glEnable(GL_CULL_FACE);
     }
@@ -176,6 +178,8 @@ void Bullet::Render(Renderer& renderer) {
         glBindVertexArray(tracerVao);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         glBindVertexArray(0);
+
+        renderer.RegisterDrawCall(4, 2);
 
         if (depthWasEnabled) {
             glEnable(GL_DEPTH_TEST);

@@ -1,12 +1,12 @@
 ﻿#include "Texture.h"
-#include <glad/glad.h>   // 🔴 ОБОВʼЯЗКОВО тут теж
+#include <glad/glad.h>  
 #include <stb_image.h>
 #include <stdexcept>
 #include <iostream>
 #include <vector>
 
 Texture::Texture() {
-    // Пустий конструктор
+   
 }
 
 Texture::Texture(const std::string& filepath, bool flipVertically, bool mipmaps)
@@ -48,21 +48,21 @@ void Texture::LoadFromFile(const std::string& filepath, bool flipVertically, boo
     this->filepath = filepath;
     useMipmaps = mipmaps;
 
-    // Завантажуємо дані зображення
+   
     LoadImageData(filepath, flipVertically);
 
-    // Створюємо OpenGL текстуру
+   
     glGenTextures(1, &id);
     glBindTexture(GL_TEXTURE_2D, id);
 
-    // Визначаємо формат на основі кількості каналів
+    
     GLenum internalFormat = GL_RGB8;
     GLenum format = GL_RGB;
 
     if (channels == 1) {
         internalFormat = GL_R8;
         format = GL_RED;
-        type = HEIGHT; // Для карт висоти
+        type = HEIGHT; 
     }
     else if (channels == 2) {
         internalFormat = GL_RG8;
@@ -79,11 +79,11 @@ void Texture::LoadFromFile(const std::string& filepath, bool flipVertically, boo
         type = DIFFUSE;
     }
 
-    // Завантажуємо текстуру
+   
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0,
-        format, GL_UNSIGNED_BYTE, nullptr); // Спочатку створюємо текстуру
+        format, GL_UNSIGNED_BYTE, nullptr); 
 
-    // Копіюємо дані
+  
     unsigned char* data = stbi_load(filepath.c_str(), &width, &height, &channels, 0);
     if (data) {
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height,
@@ -98,7 +98,7 @@ void Texture::LoadFromFile(const std::string& filepath, bool flipVertically, boo
         throw std::runtime_error("Failed to load texture: " + filepath);
     }
 
-    // Налаштування параметрів
+  
     SetupDefaultParameters();
     if (useMipmaps) {
         GenerateMipmaps();
@@ -109,7 +109,7 @@ void Texture::LoadFromFile(const std::string& filepath, bool flipVertically, boo
 
 void Texture::CreateColorTexture(const glm::vec4& color) {
     useMipmaps = true;
-    // Створюємо текстуру з одного кольору
+   
     std::vector<unsigned char> data(width * height * 4);
 
     for (int i = 0; i < width * height; ++i) {
@@ -151,10 +151,10 @@ void Texture::CreateEmpty(int width, int height, int internalFormat,
 }
 
 void Texture::LoadImageData(const std::string& filepath, bool flipVertically) {
-    // Налаштовуємо фліп зображення
+    
     stbi_set_flip_vertically_on_load(flipVertically);
 
-    // Завантажуємо зображення для отримання розмірів
+   
     int comp;
     unsigned char* data = stbi_load(filepath.c_str(), &width, &height, &comp, 0);
 
@@ -168,7 +168,7 @@ void Texture::LoadImageData(const std::string& filepath, bool flipVertically) {
 }
 
 void Texture::SetupDefaultParameters() {
-    // Налаштування параметрів текстури за замовчуванням
+
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
@@ -185,7 +185,6 @@ void Texture::SetupDefaultParameters() {
     }
 #endif
 
-    // Для прозорих текстур використовуємо інші налаштування
     if (channels == 4) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -221,7 +220,6 @@ void Texture::Unbind() const {
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-// Статичні методи
 std::shared_ptr<Texture> Texture::CreateFromFile(const std::string& filepath,
     bool flipVertically, bool mipmaps) {
     return std::make_shared<Texture>(filepath, flipVertically, mipmaps);

@@ -15,14 +15,14 @@ public:
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
-    // Ініціалізація та очищення
+    
     static void Init();
     static void Clear();
 
-    // Перевірка готовності
+ 
     static bool IsInitialized() { return initialized; }
 
-    // Шейдери
+   
     static Shader* GetShader(const std::string& name);
     static bool HasShader(const std::string& name);
     static void LoadShader(
@@ -31,7 +31,7 @@ public:
         const std::string& fragmentPath
     );
 
-    // Текстури
+
     static Texture* GetTexture(const std::string& name);
     static bool HasTexture(const std::string& name);
     static void LoadTexture(
@@ -41,22 +41,22 @@ public:
         bool mipmaps = true
     );
 
-    // Статистика
+
     struct Statistics {
         size_t shaderCount = 0;
         size_t textureCount = 0;
         size_t modelCount = 0;
-        size_t totalMemoryUsage = 0; // в байтах (приблизно)
+        size_t totalMemoryUsage = 0; 
     };
 
     static Statistics GetStats();
 
-    // Hot reload (для розробки)
+  
     static void SetHotReloadEnabled(bool enabled);
     static void Update();
     static void CheckForChanges();
 
-    // Debug
+
     static void PrintLoadedAssets();
 
 private:
@@ -66,7 +66,7 @@ private:
     static std::unordered_map<std::string, std::unique_ptr<Shader>> shaders;
     static std::unordered_map<std::string, std::unique_ptr<Texture>> textures;
 
-    // Для hot reload
+
     struct FileWatcher {
         std::string filePath;
         std::time_t lastModified;

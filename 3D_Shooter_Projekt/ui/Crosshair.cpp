@@ -1,4 +1,5 @@
 ﻿#include "Crosshair.h"
+#include "../graphics/Renderer.h"
 #include "../graphics/shader.h"
 #include "../loaders/AssetManager.h"
 #include <glad/glad.h>
@@ -7,7 +8,7 @@
 #include <iostream>
 
 Crosshair::Crosshair() {
-    // Конструктор
+   
     Initialize();
 }
 
@@ -22,10 +23,10 @@ void Crosshair::Initialize() {
 }
 
 void Crosshair::UpdateGeometry() {
-    // Очищаємо стару геометрію
+    
     vertices.clear();
 
-    // Створюємо нову геометрію в залежності від типу
+    
     switch (type) {
     case Type::CROSS:
         CreateCrossGeometry();
@@ -41,7 +42,7 @@ void Crosshair::UpdateGeometry() {
         break;
     }
 
-    // Оновлюємо OpenGL об'єкти
+    
     if (vao == 0) {
         glGenVertexArrays(1, &vao);
         glGenBuffers(1, &vbo);
@@ -67,17 +68,17 @@ void Crosshair::UpdateGeometry() {
 }
 
 void Crosshair::CreateCrossGeometry() {
-    // Простий хрест (4 точки для 2 ліній)
+   
     vertices = {
-        -size,  0.0f,   // Лінія 1 - початок
-         size,  0.0f,   // Лінія 1 - кінець
-         0.0f, -size,   // Лінія 2 - початок
-         0.0f,  size    // Лінія 2 - кінець
+        -size,  0.0f,   
+         size,  0.0f,   
+         0.0f, -size,   
+         0.0f,  size    
     };
 }
 
 void Crosshair::CreateDotGeometry() {
-    // Точка (маленький квадрат)
+    
     float dotSize = size * 0.3f;
     vertices = {
         -dotSize, -dotSize,
@@ -91,7 +92,7 @@ void Crosshair::CreateDotGeometry() {
 }
 
 void Crosshair::CreateCircleGeometry() {
-    // Коло (приблизно через трикутники)
+    
     const int segments = 16;
     const float radius = size * 0.5f;
 
@@ -99,29 +100,29 @@ void Crosshair::CreateCircleGeometry() {
         float angle1 = 2.0f * 3.14159f * i / segments;
         float angle2 = 2.0f * 3.14159f * (i + 1) / segments;
 
-        // Центр
+        
         vertices.push_back(0.0f);
         vertices.push_back(0.0f);
 
-        // Точка 1
+        
         vertices.push_back(std::cos(angle1) * radius);
         vertices.push_back(std::sin(angle1) * radius);
 
-        // Точка 2
+        
         vertices.push_back(std::cos(angle2) * radius);
         vertices.push_back(std::sin(angle2) * radius);
     }
 }
 
 void Crosshair::CreateTShapeGeometry() {
-    // T-подібний приціл
+   
     float halfSize = size * 0.5f;
     vertices = {
-        // Вертикальна лінія
+       
         0.0f, -size,
         0.0f,  0.0f,
 
-        // Горизонтальна лінія
+        
         -halfSize, 0.0f,
          halfSize, 0.0f
     };
@@ -130,22 +131,31 @@ void Crosshair::CreateTShapeGeometry() {
 void Crosshair::Render(Renderer& renderer) {
     if (!isVisible || vao == 0) return;
 
-    // Зберігаємо поточний стан OpenGL
+   
     GLint prevProgram;
     glGetIntegerv(GL_CURRENT_PROGRAM, &prevProgram);
 
     GLboolean prevDepthTest;
     glGetBooleanv(GL_DEPTH_TEST, &prevDepthTest);
 
-    // Налаштування для 2D рендерингу
-    glDisable(GL_DEPTH_TEST);
+    GLboolean prevCullFace;
+    glGetBooleanv(GL_CULL_FACE, &prevCullFace);
 
-    // Отримуємо шейдер
+    GLboolean prevBlend;
+    glGetBooleanv(GL_BLEND, &prevBlend);
+
+    
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    
     try {
-        // ТИМЧАСОВЕ РІШЕННЯ: використовуємо наявний шейдер
+       
         Shader* shader = AssetManager::GetShader("ui_solid");
         if (!shader) {
-            shader = AssetManager::GetShader("phong"); // fallback
+            shader = AssetManager::GetShader("phong"); 
         }
 
         if (!shader) {
@@ -155,37 +165,62 @@ void Crosshair::Render(Renderer& renderer) {
 
         shader->Bind();
 
-        // Встановлюємо колір
+        
         shader->SetVec3("color", color);
 
-        // Встановлюємо товщину лінії
+        
         glLineWidth(thickness);
 
-        // Рендеримо
+       
         glBindVertexArray(vao);
 
+        int drawVertexCount = 0;
+        int drawTriangleCount = 0;
+
         if (type == Type::DOT) {
-            // Для точки використовуємо трикутники
-            glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 2));
+            
+            drawVertexCount = static_cast<int>(vertices.size() / 2);
+            drawTriangleCount = drawVertexCount / 3;
+            glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(drawVertexCount));
         }
         else if (type == Type::CIRCLE) {
-            // Для кола - трикутники
+            
             const int segments = 16;
-            glDrawArrays(GL_TRIANGLES, 0, segments * 3);
+            drawVertexCount = segments * 3;
+            drawTriangleCount = segments;
+            glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(drawVertexCount));
         }
         else {
-            // Для лінійних типів - лінії
-            glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertices.size() / 2));
+            
+            drawVertexCount = static_cast<int>(vertices.size() / 2);
+            drawTriangleCount = 0;
+            glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(drawVertexCount));
         }
 
         glBindVertexArray(0);
+
+        if (drawVertexCount > 0) {
+            renderer.RegisterDrawCall(static_cast<uint32_t>(drawVertexCount),
+                static_cast<uint32_t>(drawTriangleCount));
+        }
 
     }
     catch (const std::exception& e) {
         std::cout << "Crosshair shader error: " << e.what() << std::endl;
     }
 
-    // Відновлюємо стан OpenGL
+    
     if (prevDepthTest) glEnable(GL_DEPTH_TEST);
-    if (prevProgram != 0) glUseProgram(prevProgram);
+    if (prevCullFace) {
+        glEnable(GL_CULL_FACE);
+    } else {
+        glDisable(GL_CULL_FACE);
+    }
+    if (prevBlend) {
+        glEnable(GL_BLEND);
+    } else {
+        glDisable(GL_BLEND);
+    }
+    glUseProgram(prevProgram);
+    Shader::SetActiveProgram(static_cast<unsigned int>(prevProgram));
 }

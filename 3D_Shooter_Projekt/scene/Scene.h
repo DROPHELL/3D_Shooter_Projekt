@@ -3,15 +3,22 @@
 #include <iostream>
 #include <ctime>
 #include <vector>
+#include <glm/glm.hpp>
 #include <memory>
 #include <utility>
 #include <type_traits>
 #include <algorithm>
 
-// Forward declarations
+
 class Entity;
 class Renderer;
 class Shader;
+class Enemy;
+
+struct RaycastEnemyResult {
+    Enemy* enemy = nullptr;
+    bool headshot = false;
+};
 
 class Scene {
 public:
@@ -20,10 +27,11 @@ public:
 
     void Update(float dt);
 
-    // УДАЛИТИ: void Render(Shader& shader); // СТАРИЙ метод!
-    void Render(Renderer& renderer); // НОВИЙ метод!
+    void Render(Renderer& renderer); 
 
-    // Створення сутності
+    RaycastEnemyResult RaycastEnemy(const glm::vec3& origin, const glm::vec3& direction);
+
+
     template<typename T, typename... Args>
     T& CreateEntity(Args&&... args) {
         static_assert(std::is_base_of_v<Entity, T>,
@@ -35,7 +43,6 @@ public:
         return ref;
     }
 
-    // Видалення сутності
     template<typename T>
     void RemoveEntity(T* entity) {
         auto it = std::find_if(entities.begin(), entities.end(),
@@ -48,7 +55,7 @@ public:
         }
     }
 
-    // Отримання сутностей за типом
+
     template<typename T>
     std::vector<T*> GetEntitiesOfType() {
         std::vector<T*> result;
@@ -60,12 +67,11 @@ public:
         return result;
     }
 
-    // Очищення сцени
+
     void Clear() {
         entities.clear();
     }
 
-    // Кількість сутностей
     size_t GetEntityCount() const { return entities.size(); }
 
 private:

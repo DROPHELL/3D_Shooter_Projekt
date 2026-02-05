@@ -29,7 +29,8 @@ public:
         glBindVertexArray(0);
     }
 
-    void Render(Renderer& renderer, int currentAmmo, int magazineSize);
+    void Render(Renderer& renderer, int currentAmmo, int totalAmmo);
+    void RenderPosition(Renderer& renderer, int posX, int posY, int posZ);
 
 private:
     unsigned int vao = 0;
@@ -80,13 +81,32 @@ private:
         }
     }
 
+    void AppendMinus(std::vector<float>& verts, float x, float y, float w, float h) {
+        const float t = w * 0.18f;
+        AppendQuad(verts, x + t, y + h * 0.5f - t * 0.5f, w - 2 * t, t);
+    }
+
     void AppendSlash(std::vector<float>& verts, float x, float y, float w, float h) {
         float t = w * 0.15f;
         AppendQuad(verts, x + w * 0.2f, y + h * 0.1f, t, h * 0.8f);
     }
+
+    void AppendNumber(std::vector<float>& verts, float& x, float y, float w, float h, float spacing, int value) {
+        std::string text = std::to_string(value);
+        for (char ch : text) {
+            if (ch == '-') {
+                AppendMinus(verts, x, y, w * 0.8f, h);
+                x += w * 0.8f + spacing;
+            }
+            else {
+                AppendDigit(verts, x, y, w, h, ch - '0');
+                x += w + spacing;
+            }
+        }
+    }
 };
 
-inline void AmmoHud::Render(Renderer& renderer, int currentAmmo, int magazineSize) {
+inline void AmmoHud::Render(Renderer& renderer, int currentAmmo, int totalAmmo) {
     if (vao == 0) {
         Initialize();
     }
@@ -97,7 +117,7 @@ inline void AmmoHud::Render(Renderer& renderer, int currentAmmo, int magazineSiz
     }
 
     std::string left = std::to_string(currentAmmo);
-    std::string right = std::to_string(magazineSize);
+    std::string right = std::to_string(totalAmmo);
 
     const float digitW = 0.03f;
     const float digitH = 0.06f;
@@ -126,7 +146,15 @@ inline void AmmoHud::Render(Renderer& renderer, int currentAmmo, int magazineSiz
     glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(float), verts.data(), GL_DYNAMIC_DRAW);
 
     GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
+    GLboolean cullWasEnabled = glIsEnabled(GL_CULL_FACE);
+    GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
+    GLboolean depthMaskWasEnabled;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMaskWasEnabled);
     glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     shader->Bind();
     shader->SetVec3("color", glm::vec3(1.0f));
@@ -134,7 +162,77 @@ inline void AmmoHud::Render(Renderer& renderer, int currentAmmo, int magazineSiz
     glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(verts.size() / 2));
     glBindVertexArray(0);
 
+    glDepthMask(depthMaskWasEnabled);
     if (depthWasEnabled) {
         glEnable(GL_DEPTH_TEST);
+    }
+    if (cullWasEnabled) {
+        glEnable(GL_CULL_FACE);
+    }
+    if (!blendWasEnabled) {
+        glDisable(GL_BLEND);
+    }
+}
+
+inline void AmmoHud::RenderPosition(Renderer& renderer, int posX, int posY, int posZ) {
+    if (vao == 0) {
+        Initialize();
+    }
+
+    Shader* shader = AssetManager::GetShader("ui_solid");
+    if (!shader) {
+        return;
+    }
+
+    const float digitW = 0.02f;
+    const float digitH = 0.04f;
+    const float spacing = 0.006f;
+
+    float startX = -0.95f;
+    float startY = 0.85f;
+
+    std::vector<float> verts;
+    float x = startX;
+
+    AppendNumber(verts, x, startY, digitW, digitH, spacing, posX);
+    AppendSlash(verts, x, startY, digitW * 0.6f, digitH);
+    x += digitW * 0.6f + spacing;
+
+    AppendNumber(verts, x, startY, digitW, digitH, spacing, posY);
+    AppendSlash(verts, x, startY, digitW * 0.6f, digitH);
+    x += digitW * 0.6f + spacing;
+
+    AppendNumber(verts, x, startY, digitW, digitH, spacing, posZ);
+
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(float), verts.data(), GL_DYNAMIC_DRAW);
+
+    GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
+    GLboolean cullWasEnabled = glIsEnabled(GL_CULL_FACE);
+    GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
+    GLboolean depthMaskWasEnabled;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMaskWasEnabled);
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    shader->Bind();
+    shader->SetVec3("color", glm::vec3(0.9f, 0.95f, 1.0f));
+
+    glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(verts.size() / 2));
+    glBindVertexArray(0);
+
+    glDepthMask(depthMaskWasEnabled);
+    if (depthWasEnabled) {
+        glEnable(GL_DEPTH_TEST);
+    }
+    if (cullWasEnabled) {
+        glEnable(GL_CULL_FACE);
+    }
+    if (!blendWasEnabled) {
+        glDisable(GL_BLEND);
     }
 }

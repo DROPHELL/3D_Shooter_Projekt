@@ -1,5 +1,4 @@
-﻿// ground.cpp (ВІПРАВЛЕНА ВЕРСІЯ)
-#include "ground.h"
+﻿#include "ground.h"
 #include <glad/glad.h>
 #include <vector>
 #include <iostream>
@@ -9,7 +8,7 @@
 #include "loaders/AssetManager.h"
 
 Ground::Ground() {
-    // Конструктор за замовчуванням
+   
 }
 
 Ground::~Ground() {
@@ -19,12 +18,12 @@ Ground::~Ground() {
 }
 
 void Ground::Initialize() {
-    // Генеруємо сітку землі
+    
     GenerateGrid(300.0f, 240);
 
     LoadBlendMapData("Assets/Textures/ground/blendMap.png");
 
-    // Встановлюємо позицію
+    
     SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
     SetScale(glm::vec3(1.0f, 1.0f, 1.0f));
     SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
@@ -42,13 +41,13 @@ void Ground::GenerateGrid(float size, int subdivisions) {
     float step = size / subdivisions;
     float halfSize = size / 2.0f;
 
-    // Генерація вершин
+    
     for (int i = 0; i <= subdivisions; i++) {
         for (int j = 0; j <= subdivisions; j++) {
             float x = -halfSize + i * step;
             float z = -halfSize + j * step;
 
-            // Позиція (з невеликою варіацією висоти для реалізму)
+          
             float y = 0.0f;
             float distanceFromCenter = sqrt(x * x + z * z) / halfSize;
             if (distanceFromCenter < 0.95f) {
@@ -59,23 +58,23 @@ void Ground::GenerateGrid(float size, int subdivisions) {
                 y = (hills + bumps + pits) * falloff;
             }
 
-            // Позиція (3 floats)
+            
             vertices.push_back(x);
             vertices.push_back(y);
             vertices.push_back(z);
 
-            // Нормаль - спочатку як (0, 1, 0), буде перераховуватись пізніше (3 floats)
+           
             vertices.push_back(0.0f);
             vertices.push_back(1.0f);
             vertices.push_back(0.0f);
 
-            // Текстурні координати (2 floats)
+           
             vertices.push_back((float)i / subdivisions);
             vertices.push_back((float)j / subdivisions);
         }
     }
 
-    // Генерація індексів
+  
     for (int i = 0; i < subdivisions; i++) {
         for (int j = 0; j < subdivisions; j++) {
             unsigned int topLeft = i * (subdivisions + 1) + j;
@@ -83,7 +82,7 @@ void Ground::GenerateGrid(float size, int subdivisions) {
             unsigned int bottomLeft = (i + 1) * (subdivisions + 1) + j;
             unsigned int bottomRight = bottomLeft + 1;
 
-            // Два трикутники на квадрат
+            
             indices.push_back(topLeft);
             indices.push_back(bottomLeft);
             indices.push_back(topRight);
@@ -94,9 +93,9 @@ void Ground::GenerateGrid(float size, int subdivisions) {
         }
     }
 
-    // Обчислення нормалей
+   
     for (size_t i = 0; i < indices.size(); i += 3) {
-        // Кожна вершина тепер має 8 floats: pos(3) + normal(3) + texCoord(2)
+      
         unsigned int i0 = indices[i] * 8;
         unsigned int i1 = indices[i + 1] * 8;
         unsigned int i2 = indices[i + 2] * 8;
@@ -109,7 +108,7 @@ void Ground::GenerateGrid(float size, int subdivisions) {
         glm::vec3 edge2 = v2 - v0;
         glm::vec3 normal = glm::normalize(glm::cross(edge1, edge2));
 
-        // Додаємо нормаль до всіх трьох вершин (за індексом +3, +4, +5)
+        
         for (int k = 0; k < 3; k++) {
             unsigned int idx = indices[i + k] * 8 + 3;
             vertices[idx] = normal.x;
@@ -118,46 +117,45 @@ void Ground::GenerateGrid(float size, int subdivisions) {
         }
     }
 
-    // Створення OpenGL об'єктів
+   
     glGenVertexArrays(1, &vao);
     glGenBuffers(1, &vbo);
     glGenBuffers(1, &ebo);
 
     glBindVertexArray(vao);
 
-    // Вершинний буфер
+    
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
         vertices.data(), GL_STATIC_DRAW);
 
-    // Індексний буфер
+   
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int),
         indices.data(), GL_STATIC_DRAW);
 
-    // ========== АТРИБУТИ ВЕРШИН (ПРАВИЛЬНИЙ ПОРЯДОК) ==========
-    // Location 0: Позиція (3 floats)
+ 
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
 
-    // Location 1: Нормаль (3 floats, offset = 3 * sizeof(float))
+    
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float),
         (void*)(3 * sizeof(float)));
 
-    // Location 2: Текстурні координати (2 floats, offset = 6 * sizeof(float))
+  
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float),
         (void*)(6 * sizeof(float)));
 
     glBindVertexArray(0);
 
-    // ✅ ВИПРАВЛЕННЯ C4267: Правильне приведення типу
+  
     indicesCount = static_cast<unsigned int>(indices.size());
 }
 
 void Ground::Update(float deltaTime) {
-    // Земля статична, але можна додати анімацію (наприклад, вода)
+   
 }
 
 float Ground::GetHeightAt(float worldX, float worldZ) const {
@@ -238,8 +236,8 @@ void Ground::Render(Renderer& renderer) {
     shader->SetMat4("view", renderer.GetView());
     shader->SetMat4("projection", renderer.GetProjection());
     shader->SetVec3("viewPos", renderer.GetCameraPosition());
-    shader->SetVec3("fogColor", glm::vec3(0.65f, 0.7f, 0.75f));
-    shader->SetFloat("fogDensity", 0.004f);
+    renderer.ApplyFog(*shader);
+    renderer.ApplyTonemap(*shader);
 
     shader->SetBool("useMultipleTextures", true);
     shader->SetFloat("textureScale", 12.0f);
@@ -293,6 +291,8 @@ void Ground::Render(Renderer& renderer) {
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, indicesCount, GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
+
+    renderer.RegisterDrawCall(indicesCount, indicesCount / 3);
 
     if (cullWasEnabled) glEnable(GL_CULL_FACE);
     glDepthMask(depthWritePrev);

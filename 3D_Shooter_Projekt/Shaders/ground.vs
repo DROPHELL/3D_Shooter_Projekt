@@ -7,14 +7,21 @@ layout (location = 2) in vec2 aTexCoord;
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
+uniform vec3 viewPos;
+uniform float uFogStart;
+uniform float uFogEnd;
 
 out vec2 TexCoord;
-out vec3 FragPos;
+out float FogFactor;
+out float FogDistance;
 
 void main()
 {
     vec4 worldPos = model * vec4(aPos, 1.0);
-    FragPos = worldPos.xyz;
+    vec3 delta = worldPos.xyz - viewPos;
+    float distance = sqrt(dot(delta, delta));
+    FogFactor = clamp((uFogEnd - distance) / (uFogEnd - uFogStart), 0.0, 1.0);
+    FogDistance = distance;
     TexCoord = aTexCoord;
     gl_Position = projection * view * worldPos;
 }
